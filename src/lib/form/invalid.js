@@ -5,7 +5,8 @@
 // casilla, y encontrar cuál era quedaba a cargo de quien llenaba el formulario.
 // Esto lo hace una vez, para todos: recibe `{ campo: mensaje }` —de la
 // validación local o del rechazo del servidor—, marca cada casilla con su
-// mensaje al lado y enfoca la primera en el orden de la pantalla.
+// mensaje al lado y enfoca la primera en el orden de la pantalla (o, con
+// `prefer: 'nearest'`, la más próxima a donde está la persona).
 //
 //   <form use:invalidFields={{ errors, onReveal: (campo) => (tab = tabDe(campo)) }}>
 //     <Input name="code" label="Código" bind:value={form.code} />
@@ -274,7 +275,49 @@ function focusHost(host) {
   host.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 }
 
-async function run(root, errors, { onReveal, focus = true, dismissed } = {}) {
+// La zona que la persona tiene a la vista para una casilla: la ventana,
+// recortada por cada ancestro que hace scroll o recorta (el cuerpo de un
+// Dialog). Sube también por el anfitrión de un shadow root.
+function clipOf(host) {
+  const clip = { top: 0, bottom: globalThis.innerHeight ?? 0, left: 0, right: globalThis.innerWidth ?? 0 };
+  if (typeof getComputedStyle !== 'function') return clip;
+  for (let n = host.parentElement ?? host.getRootNode?.().host; n; n = n.parentElement ?? n.getRootNode?.().host) {
+    if (!/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowY)) continue;
+    const r = n.getBoundingClientRect();
+    clip.top = Math.max(clip.top, r.top);
+    clip.bottom = Math.min(clip.bottom, r.bottom);
+    clip.left = Math.max(clip.left, r.left);
+    clip.right = Math.min(clip.right, r.right);
+  }
+  return clip;
+}
+
+/**
+ * La más próxima a donde está la persona, entre las visibles: la que ya tiene
+ * el foco; si no, la que está a la vista más cerca del centro de su zona; si
+ * ninguna está a la vista, la que menos hay que desplazar. Empate: la primera.
+ */
+function nearest(root, list) {
+  const active = root.getRootNode?.().activeElement ?? globalThis.document?.activeElement;
+  let best = null;
+  let bestScore = null;
+  for (const o of list) {
+    if (active && o.host.contains(active)) return o;
+    const r = o.host.getBoundingClientRect();
+    const c = clipOf(o.host);
+    const seen = r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right;
+    const far =
+      Math.abs((r.top + r.bottom) / 2 - (c.top + c.bottom) / 2) + Math.abs((r.left + r.right) / 2 - (c.left + c.right) / 2);
+    const score = [seen ? 0 : 1, far];
+    if (!bestScore || score[0] < bestScore[0] || (score[0] === bestScore[0] && score[1] < bestScore[1])) {
+      best = o;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+async function run(root, errors, { onReveal, focus = true, prefer = 'first', dismissed } = {}) {
   const state = stateOf(root);
   const turn = ++state.run;
   const entries = entriesOf(errors);
@@ -282,8 +325,11 @@ async function run(root, errors, { onReveal, focus = true, dismissed } = {}) {
 
   if (focus && entries.length) {
     const head = res.ordered[0];
-    if (head) openDetails(head.host);
-    const lost = head ? !visible(head.host) : Object.keys(res.unplaced).length > 0;
+    // 'first' va a la primera aunque haya que abrirla; 'nearest' sólo abre o
+    // pide revelar cuando no hay ninguna montada a la vista.
+    const some = prefer === 'nearest' && res.ordered.some((o) => visible(o.host));
+    if (head && !some) openDetails(head.host);
+    const lost = some ? false : head ? !visible(head.host) : Object.keys(res.unplaced).length > 0;
     if (lost && onReveal) {
       await onReveal(head ? head.path : Object.keys(res.unplaced)[0], head?.host ?? null);
       await settle();
@@ -292,7 +338,8 @@ async function run(root, errors, { onReveal, focus = true, dismissed } = {}) {
     }
   }
 
-  const first = res.ordered.find((o) => visible(o.host)) ?? (focus ? null : res.ordered[0]) ?? null;
+  const shown = res.ordered.filter((o) => visible(o.host));
+  const first = (prefer === 'nearest' ? nearest(root, shown) : shown[0]) ?? (focus ? null : res.ordered[0]) ?? null;
   if (focus && first) focusHost(first.host);
   return { first: first?.path ?? null, placed: res.placed, unplaced: res.unplaced };
 }
@@ -301,10 +348,12 @@ async function run(root, errors, { onReveal, focus = true, dismissed } = {}) {
  * Marca las casillas de `errors` dentro de `root` y enfoca la primera.
  * Resuelve a `{ first, placed, unplaced }`: `unplaced` es lo que no tiene
  * casilla, para que el formulario lo diga en su aviso general.
- * Opciones: `onReveal(campo, elemento|null)`, `focus` (true).
+ * Opciones: `onReveal(campo, elemento|null)`, `focus` (true) y `prefer`:
+ * 'first' (la primera en el orden de la pantalla) o 'nearest' (la más próxima
+ * a donde está la persona; ver `nearest`).
  */
-export async function focusInvalid(root, errors, { onReveal, focus = true } = {}) {
-  return (await run(root, errors, { onReveal, focus })) ?? { first: null, placed: [], unplaced: {} };
+export async function focusInvalid(root, errors, { onReveal, focus = true, prefer = 'first' } = {}) {
+  return (await run(root, errors, { onReveal, focus, prefer })) ?? { first: null, placed: [], unplaced: {} };
 }
 
 /** Quita todas las marcas que esta utilidad puso dentro de `root`. */
@@ -317,7 +366,7 @@ export function clearInvalid(root) {
 const digest = (errors) => entriesOf(errors).map((e) => `${e.path}\u0000${e.message}`).join('\u0001');
 
 /**
- * La acción: `use:invalidFields={{ errors, onReveal, onUnplaced, onClear, focus }}`.
+ * La acción: `use:invalidFields={{ errors, onReveal, onUnplaced, onClear, focus, prefer }}`.
  *
  * Enfoca cada vez que `errors` es OTRO mapa (o el mismo con otro contenido):
  * dale el resultado de un intento de guardar, no un derivado que se recalcula
@@ -410,7 +459,7 @@ export function invalidFields(node, params) {
       return;
     }
     watch(true);
-    run(node, errors, { focus: p.focus !== false, onReveal: (...a) => p.onReveal?.(...a), dismissed }).then(report);
+    run(node, errors, { focus: p.focus !== false, prefer: p.prefer, onReveal: (...a) => p.onReveal?.(...a), dismissed }).then(report);
   }
 
   apply(params);

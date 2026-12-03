@@ -193,6 +193,82 @@ test('focus: false marca y no mueve el foco', async () => {
   assert.equal(r.first, 'a');
 });
 
+// ── prefer: 'nearest' ──────────────────────────────────────────────────────
+
+test('nearest: si el foco ya está en una casilla inválida, se queda ahí', async () => {
+  const a = box('a').at(100), b = box('b').at(300), c = box('c').at(500);
+  const form = h('form', {}, a, b, c);
+  doc.activeElement = c.querySelector('input');
+  const r = await focusInvalid(form, { a: '1', b: '2', c: '3' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'c');
+  assert.deepEqual(focused(), [c.querySelector('input')]);
+  for (const el of [a, b, c]) assert.ok(el.hasAttribute('data-invalid'), 'las demás quedan marcadas');
+});
+
+test('nearest: el foco en una casilla sana no cuenta; gana la visible más cerca del centro', async () => {
+  const a = box('a').at(-500), b = box('b').at(300), c = box('c').at(700), sana = box('sana').at(720);
+  const form = h('form', {}, a, b, c, sana);
+  doc.activeElement = sana.querySelector('input');
+  const r = await focusInvalid(form, { a: '1', b: '2', c: '3' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'b');
+});
+
+test('nearest: una visible le gana a una fuera de pantalla aunque esté más lejos del centro', async () => {
+  const a = box('a').at(-60), b = box('b').at(720);
+  const form = h('form', {}, a, b);
+  const r = await focusInvalid(form, { a: '1', b: '2' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'b');
+});
+
+test('nearest: ninguna a la vista, la de menor desplazamiento', async () => {
+  const a = box('a').at(-900), b = box('b').at(1000);
+  const form = h('form', {}, a, b);
+  const r = await focusInvalid(form, { a: '1', b: '2' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'b');
+});
+
+test('nearest: «a la vista» es dentro del contenedor con scroll propio', async () => {
+  const a = box('a').at(100), b = box('b').at(520);
+  const modal = h('div', {}, a, b).at(400, 200);
+  modal.overflowY = 'auto';
+  const form = h('form', {}, modal);
+  const r = await focusInvalid(form, { a: '1', b: '2' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'b', 'a está en la ventana pero recortada por el modal');
+});
+
+test('nearest: empate, la primera en el orden de la pantalla; ocultas no compiten', async () => {
+  const oculta = box('x').at(380);
+  oculta.shown = false;
+  const a = box('a').at(300), b = box('b').at(428);
+  const form = h('form', {}, oculta, a, b);
+  const r = await focusInvalid(form, { x: '0', a: '1', b: '2' }, { prefer: 'nearest' });
+  assert.equal(r.first, 'a');
+});
+
+test('nearest: sólo pide onReveal si ninguna montada está a la vista', async () => {
+  const oculta = box('x');
+  oculta.shown = false;
+  const a = box('a').at(300);
+  const form = h('form', {}, oculta, a);
+  let n = 0;
+  const r = await focusInvalid(form, { x: '0', a: '1' }, { prefer: 'nearest', onReveal: () => n++ });
+  assert.equal(n, 0);
+  assert.equal(r.first, 'a');
+  const solo = h('form', {}, box('x2'));
+  solo.children[0].shown = false;
+  await focusInvalid(solo, { x2: '0' }, { prefer: 'nearest', onReveal: () => { n++; solo.children[0].shown = true; } });
+  assert.equal(n, 1);
+});
+
+test('acción: prefer llega desde los parámetros', async () => {
+  const a = box('a').at(-500), b = box('b').at(300);
+  const form = h('form', {}, a, b);
+  const act = invalidFields(form, { errors: { a: '1', b: '2' }, prefer: 'nearest' });
+  await settle();
+  assert.deepEqual(focused(), [b.querySelector('input')]);
+  act.destroy();
+});
+
 // ── Secciones y pestañas ───────────────────────────────────────────────────
 
 test('abre el <details> que tapa a la primera', async () => {

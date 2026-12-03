@@ -123,6 +123,7 @@
   let invTab = 'datos';
   let invResto = '';
   let invOk = false;
+  let invCerca = false;
   function invGuardar() {
     const v = [];
     if (!(inv.qty > 0)) v.push({ field: 'items[0].quantity', description: 'Tiene que ser mayor a cero.' });
@@ -820,6 +821,7 @@
           on:submit|preventDefault={invGuardar}
           use:invalidFields={{
             errors: invErrors,
+            prefer: invCerca ? 'nearest' : 'first',
             onReveal: (campo) => (invTab = campo.startsWith('lines') ? 'lineas' : 'datos'),
             onUnplaced: (resto) => (invResto = Object.values(resto).join(' '))
           }}
@@ -846,6 +848,9 @@
             {/if}
           </div>
 
+          <p class="hintline">
+            <Checkbox bind:checked={invCerca} label="Ir a la más próxima, no a la primera" />
+          </p>
           <p class="hintline" role="status">
             <button type="submit" class="solid">Guardar</button>
             {#if invResto}<Pill tone="critical" size="sm">No se guardó</Pill> {invResto}{/if}
@@ -859,6 +864,7 @@
             <ul>
               <li>Encuentra cada casilla por su <span class="sx-id">name</span> (sale como <span class="sx-id">data-field</span>) sin importar la forma: <span class="sx-id">warehouse_id</span> del servidor es <span class="sx-id">warehouseId</span> de la pantalla, e <span class="sx-id">item.code</span> es <span class="sx-id">code</span>.</li>
               <li>Pinta el mensaje junto a la casilla, enfoca su control y la trae al centro; sin animar si la persona pidió menos movimiento.</li>
+              <li>Con <span class="sx-id">prefer: 'nearest'</span> va a la más próxima a donde está la persona: la que ya tiene el foco, si no la que está a la vista más cerca del centro, si no la que menos hay que desplazar.</li>
               <li>Abre un <span class="sx-id">&lt;details&gt;</span> cerrado; para una pestaña o sección propia llama a <span class="sx-id">onReveal(campo)</span>.</li>
               <li>Quita la marca en cuanto la persona corrige la casilla, y entrega en <span class="sx-id">onUnplaced</span> lo que no tiene casilla.</li>
             </ul>

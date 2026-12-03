@@ -68,6 +68,9 @@ export class El {
     }
     return [{}];
   }
+  // `at(top, alto)` la ubica en la pantalla; sin eso mide cero en el origen.
+  at(top, height = 40, left = 0, width = 300) { this.rect = { top, bottom: top + height, left, right: left + width, height, width }; return this; }
+  getBoundingClientRect() { return this.rect ?? { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 }; }
   focus(opts) { doc.activeElement = this; doc.log.push(['focus', this, opts]); }
   scrollIntoView(opts) { doc.log.push(['scroll', this, opts]); }
   addEventListener(t, fn) { (this.listeners[t] ??= []).push(fn); }
@@ -100,6 +103,9 @@ export const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: tr
 export function install({ reducedMotion = false } = {}) {
   doc.reset();
   globalThis.document = doc;
+  globalThis.innerHeight = 768;
+  globalThis.innerWidth = 1024;
+  globalThis.getComputedStyle = (el) => ({ overflowY: el.overflowY ?? 'visible' });
   globalThis.matchMedia = (q) => ({ matches: reducedMotion && /reduce/.test(q) });
   globalThis.MutationObserver = class {
     constructor(cb) { this.cb = cb; }
