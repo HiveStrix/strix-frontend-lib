@@ -22,6 +22,7 @@ pnpm build      # compila el catálogo a dist/
 pnpm preview    # sirve dist/ en http://localhost:5180
 pnpm tokens     # regenera src/lib/tokens.css desde src/lib/tokens.js
 pnpm contrast   # el arnés: mide contraste real, no confía en la vista
+pnpm test       # node --test: la utilidad de casillas inválidas y el `name` de cada control
 ```
 
 El tema y la marca son enlazables: `http://localhost:5180/?theme=dark&brand=opra#/tablas`.
@@ -601,7 +602,7 @@ src/lib/
 ├── form/      (16)  Field · Input · NumberInput · Textarea · Select · Combobox ·
 │                    SearchPicker · Checkbox · Radio · Switch · DateInput · Calendar ·
 │                    DateRange · DatePicker · FileDrop · ChoiceCards · today() ·
-│                    parseLocalDate()
+│                    parseLocalDate() · invalidFields() · fromViolations()
 │                                             → «Formularios»
 ├── nav/       (11)  TopBar · Sidebar · PageHeader · Breadcrumb · Tabs · Segmented ·
 │                    FilterChips · SearchField · Pagination · SideRail ·
@@ -676,6 +677,44 @@ Ninguna lista de la librería la dibuja el sistema operativo: todas flotan en la
                 on:close={() => (buscando = false)} />
 {/if}
 ```
+
+### La casilla que falló (v0.16)
+
+Cuando guardar falla —validación de la pantalla o rechazo del servidor— el formulario señala la
+casilla y lleva a la persona hasta ella; si son varias, a la primera en el orden de la pantalla.
+Igual en todos los cores:
+
+```svelte
+<script>
+  import { Input, invalidFields, fromViolations } from '@strix/frontend-lib/form';
+  let errors = null;                      // { campo: mensaje }
+  const guardar = () => api.save(doc).then(() => (errors = null), (e) => (errors = fromViolations(e.body)));
+</script>
+<form on:submit|preventDefault={guardar} use:invalidFields={{ errors, onReveal: (campo) => (tab = tabDe(campo)) }}>
+  <Input name="code" label="Código" bind:value={doc.code} />
+</form>
+```
+
+| Pieza | Qué hace |
+|---|---|
+| `name` en un control | Sale como `data-field` en su raíz: es el nombre del campo en el payload (`code`, `lines[2].quantity`). Lo llevan `Field`, `Input`, `NumberInput`, `Textarea`, `Select`, `Combobox`, `DateInput`, `DatePicker`, `ChoiceCards`, `FileDrop`, `DivisionPicker`, `Checkbox` y `Switch`. Una casilla propia es `<div data-field="…">` con su control adentro; el mensaje va a su `[data-field-error]` o a uno que se crea (si envuelve un solo control de la librería sin `name`, lo pinta ése). |
+| `use:invalidFields={{ errors, onReveal, onUnplaced, onClear, focus }}` | Marca cada casilla de `errors` (mensaje junto a ella, `aria-invalid`, `aria-describedby`), enfoca la primera y la trae al centro —sin animar con `prefers-reduced-motion`—. Enfoca cada vez que `errors` es otro mapa: dale el resultado de cada intento de guardar, no un derivado que cambia con cada tecla (o pasá `focus: false`). Al corregir una casilla su marca se va y avisa con `onClear(campo)`. |
+| `onReveal(campo, elemento \| null)` | Se llama si la primera casilla está oculta o sin montar: abrí ahí la pestaña o la sección. Puede ser `async`. Un `<details>` cerrado se abre solo. |
+| `onUnplaced({ campo: mensaje })` | Lo que no tiene casilla en pantalla: va al aviso general, para que nada de lo que dijo el servidor se pierda. |
+| `fromViolations(fuente, { map, message })` | Arma el mapa con el cuerpo del gateway (`details[].fieldViolations[]`), la lista de violaciones, un error con `fieldErrors` o un mapa. `map` renombra — `{ 'items[].unit_cost': 'lines[].price' }`, los índices viajan — y `message(descripción, campo)` traduce. |
+| `focusInvalid(raíz, errors, { onReveal, focus })` · `clearInvalid(raíz)` | Lo mismo sin la acción, para llamarlo a mano. Resuelve a `{ first, placed, unplaced }`. |
+
+Un core cuyo `ApiError` ya trae `fieldErrors` traducidos pasa el error entero: `fromViolations(e)`.
+Los nombres se comparan sin forma: `category_id` encuentra a `categoryId`, e `item.name` a `name`.
+Los índices sí cuentan y son los del payload: si la pantalla saltea filas vacías al enviar, nombrá
+cada fila con el índice con que viaja.
+
+**Migrar un formulario.** (1) Subí el pin a `v0.16.0`. (2) Poné `name` a cada control con el nombre
+del campo en el payload, y `data-field` al contenedor de los que no son de la librería. (3) Colgá
+`use:invalidFields` del `<form>` o del contenedor, con el mapa de errores del intento. (4) Si hay
+pestañas o secciones plegadas, `onReveal`. (5) Borrá el `focusCampo`/`scrollIntoView` propio y el
+mapa de campo a selector; `error={…}` en cada control puede quedarse —la prop gana— o irse. Nada
+cambia en un formulario que no lo adopta.
 
 ---
 
