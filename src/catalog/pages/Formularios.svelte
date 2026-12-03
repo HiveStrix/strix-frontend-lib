@@ -17,7 +17,8 @@
   import {
     Field, Input, NumberInput, Textarea, Select, Combobox, SearchPicker,
     Checkbox, Radio, Switch, DateInput, FileDrop, ChoiceCards, today,
-    Calendar, DateRange, DatePicker, DivisionPicker
+    Calendar, DateRange, DatePicker, DivisionPicker,
+    invalidFields, fromViolations
   } from '../../lib/form/index.js';
 
   // ── El índice ─────────────────────────────────────────────────────────────
@@ -25,6 +26,7 @@
     { id: 'field', label: 'Field' },
     { id: 'estados', label: 'Los estados' },
     { id: 'validacion', label: 'La validación' },
+    { id: 'invalidas', label: 'La casilla que falló' },
     { id: 'heredado', label: 'El valor heredado' },
     { id: 'input', label: 'Input' },
     { id: 'number', label: 'NumberInput' },
@@ -112,6 +114,31 @@
 
   // ── Input: verificación contra el servidor ────────────────────────────────
   const OCUPADOS = { BAT001: 'Batidora eléctrica 1 saco', BAT014: 'Batidora de gasolina 2 sacos', CL445926: 'HINO 500 GH' };
+  // ── La casilla que falló ──────────────────────────────────────────────────
+  // Un guardado que el «servidor» rechaza con fieldViolations, en un formulario
+  // con dos pestañas y una sección plegada: lo que un core tiene de verdad.
+  const BODEGAS = [{ value: '1', label: 'Bodega central' }, { value: '2', label: 'Patio Heredia' }];
+  let inv = { code: '', warehouseId: '', serial: '', qty: null };
+  let invErrors = null;
+  let invTab = 'datos';
+  let invResto = '';
+  let invOk = false;
+  let invCerca = false;
+  function invGuardar() {
+    const v = [];
+    if (!(inv.qty > 0)) v.push({ field: 'items[0].quantity', description: 'Tiene que ser mayor a cero.' });
+    if (!inv.serial.trim()) v.push({ field: 'item.serial_number', description: 'Falta la serie.' });
+    if (!inv.warehouseId) v.push({ field: 'warehouse_id', description: 'Elegí la bodega.' });
+    if (!inv.code.trim()) v.push({ field: 'item.code', description: 'Falta el código.' });
+    if (v.length) v.push({ field: 'period', description: 'El período de octubre está cerrado.' });
+    invOk = !v.length;
+    invResto = '';
+    // El cuerpo tal como lo manda el gateway; `map` lleva `items[]` a las filas de la pantalla.
+    invErrors = fromViolations({ code: 3, message: 'INVALID_ARGUMENT', details: [{ fieldViolations: v }] }, {
+      map: { 'items[].quantity': 'lines[].quantity' }
+    });
+  }
+
   let codigo = '';
   let checking = false;
   let checkTimer;
@@ -377,6 +404,25 @@
   error={ocupado ? 'Ese código ya lo tiene la ' + ocupado + '.' : ''}
   fix="Cada máquina lleva el código que está pintado en ella."
 />`,
+
+    invalidas: `<script>
+  import { Input, NumberInput, invalidFields, fromViolations } from '@strix/frontend-lib/form';
+  let errors = null;
+  async function guardar() {
+    try { await api.save(doc); errors = null; }
+    catch (e) { errors = fromViolations(e.body, { map: { 'items[].quantity': 'lines[].quantity' } }); }
+  }
+<\/script>
+
+<form on:submit|preventDefault={guardar}
+      use:invalidFields={{ errors, onReveal: (campo) => (tab = tabDe(campo)), onUnplaced: (resto) => (aviso = resto) }}>
+  <Input name="code" label="Código" bind:value={doc.code} />
+  {#each doc.lines as l, i}
+    <NumberInput name={\`lines[\${i}].quantity\`} label="Cantidad" labelHidden bind:value={l.quantity} />
+  {/each}
+  <!-- Una casilla que no es de la librería: data-field y su control adentro. -->
+  <div data-field="supplierId"><MiBuscador bind:value={doc.supplierId} /></div>
+</form>`,
 
     heredado: `<!-- De dónde salió el valor, y cómo volver. -->
 <NumberInput
@@ -754,6 +800,89 @@
           <pre><code>{C.validacion}</code></pre>
           <button class="copy" on:click={() => copy(C.validacion, 'validacion')}>
             {copied === 'validacion' ? 'Copiado' : failed === 'validacion' ? 'No se pudo — usá Ctrl+C' : 'Copiar'}
+          </button>
+        </div>
+      </section>
+
+      <!-- ═══ LA CASILLA QUE FALLÓ ════════════════════════════════════════ -->
+      <section id="invalidas">
+        <h2>La casilla que falló</h2>
+        <p class="why">
+          Cuando guardar falla —por la validación de la pantalla o porque el servidor lo rechazó—
+          el formulario <b>señala la casilla y lleva a la persona hasta ella</b>; si son varias, a
+          la primera en el orden de la pantalla. <span class="sx-id">invalidFields</span> lo hace
+          igual en todo el sistema. Dale Guardar con todo vacío y andá corrigiendo: una está
+          dentro de «Más datos» y la última, en la otra pestaña.
+        </p>
+
+        <form
+          class="demo"
+          novalidate
+          on:submit|preventDefault={invGuardar}
+          use:invalidFields={{
+            errors: invErrors,
+            prefer: invCerca ? 'nearest' : 'first',
+            onReveal: (campo) => (invTab = campo.startsWith('lines') ? 'lineas' : 'datos'),
+            onUnplaced: (resto) => (invResto = Object.values(resto).join(' '))
+          }}
+        >
+          <div class="inv-tabs" role="tablist" aria-label="Secciones del documento">
+            <button type="button" role="tab" aria-selected={invTab === 'datos'} class:on={invTab === 'datos'} on:click={() => (invTab = 'datos')}>Datos</button>
+            <button type="button" role="tab" aria-selected={invTab === 'lineas'} class:on={invTab === 'lineas'} on:click={() => (invTab = 'lineas')}>Líneas</button>
+          </div>
+
+          <div class="col-narrow stack">
+            {#if invTab === 'datos'}
+              <Input name="code" label="Código" bind:value={inv.code} mono required />
+              <Select name="warehouseId" label="Bodega" options={BODEGAS} bind:value={inv.warehouseId} placeholder="Elegí una" required />
+              <details class="inv-mas">
+                <summary>Más datos</summary>
+                <!-- Una casilla hecha a mano: `data-field` y su control adentro. -->
+                <div data-field="serialNumber" class="inv-raw">
+                  <label for="inv-serie" class="sx-cap">Serie</label>
+                  <input id="inv-serie" bind:value={inv.serial} />
+                </div>
+              </details>
+            {:else}
+              <NumberInput name="lines[0].quantity" label="Cantidad de la línea 1" bind:value={inv.qty} />
+            {/if}
+          </div>
+
+          <p class="hintline">
+            <Checkbox bind:checked={invCerca} label="Ir a la más próxima, no a la primera" />
+          </p>
+          <p class="hintline" role="status">
+            <button type="submit" class="solid">Guardar</button>
+            {#if invResto}<Pill tone="critical" size="sm">No se guardó</Pill> {invResto}{/if}
+            {#if invOk}<Pill tone="positive" size="sm">Guardado</Pill>{/if}
+          </p>
+        </form>
+
+        <div class="two">
+          <div class="when yes">
+            <h3 class="sx-cap">Hace</h3>
+            <ul>
+              <li>Encuentra cada casilla por su <span class="sx-id">name</span> (sale como <span class="sx-id">data-field</span>) sin importar la forma: <span class="sx-id">warehouse_id</span> del servidor es <span class="sx-id">warehouseId</span> de la pantalla, e <span class="sx-id">item.code</span> es <span class="sx-id">code</span>.</li>
+              <li>Pinta el mensaje junto a la casilla, enfoca su control y la trae al centro; sin animar si la persona pidió menos movimiento.</li>
+              <li>Con <span class="sx-id">prefer: 'nearest'</span> va a la más próxima a donde está la persona: la que ya tiene el foco, si no la que está a la vista más cerca del centro, si no la que menos hay que desplazar.</li>
+              <li>Abre un <span class="sx-id">&lt;details&gt;</span> cerrado; para una pestaña o sección propia llama a <span class="sx-id">onReveal(campo)</span>.</li>
+              <li>Quita la marca en cuanto la persona corrige la casilla, y entrega en <span class="sx-id">onUnplaced</span> lo que no tiene casilla.</li>
+            </ul>
+          </div>
+          <div class="when no">
+            <h3 class="sx-cap">No hace</h3>
+            <ul>
+              <li>No valida ni traduce: recibe el mapa <span class="sx-id">campo → mensaje</span> ya en palabras.</li>
+              <li>No sabe en qué pestaña vive un campo sin montar: eso es <span class="sx-id">onReveal</span>.</li>
+              <li>No se le pasa un mapa que se recalcula con cada tecla: enfocaría mientras se escribe. Dale el resultado de cada intento de guardar.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code">
+          <pre><code>{C.invalidas}</code></pre>
+          <button class="copy" on:click={() => copy(C.invalidas, 'invalidas')}>
+            {copied === 'invalidas' ? 'Copiado' : failed === 'invalidas' ? 'No se pudo — usá Ctrl+C' : 'Copiar'}
           </button>
         </div>
       </section>
@@ -2146,6 +2275,19 @@
   .grid2 { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
   .grid3 { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
   .col-narrow { max-width: 26rem; }
+  .inv-tabs { display: flex; gap: var(--sx-s-2); margin-bottom: var(--sx-s-5); }
+  .inv-tabs button {
+    font: inherit; font-size: var(--sx-t-sm); padding: var(--sx-s-1) var(--sx-s-3); cursor: pointer;
+    border: 1px solid var(--sx-line); border-radius: var(--sx-r-pill); background: none; color: var(--sx-ink-2);
+  }
+  .inv-tabs button.on { background: var(--sx-accent-soft); color: var(--sx-ink); border-color: var(--sx-edge); }
+  .inv-mas summary { cursor: pointer; font-size: var(--sx-t-sm); color: var(--sx-ink-2); margin: var(--sx-s-2) 0; }
+  .inv-raw { display: flex; flex-direction: column; gap: var(--sx-s-2); }
+  .inv-raw input {
+    font: inherit; padding: var(--sx-s-2) var(--sx-s-3); border-radius: var(--sx-r-2);
+    border: 1px solid var(--sx-edge); background: var(--sx-field); color: var(--sx-ink);
+  }
+  .inv-raw:global([data-invalid]) input { border-color: var(--sx-critical); }
   .stack { display: flex; flex-direction: column; gap: var(--sx-s-2); }
   .indent { padding-left: var(--sx-s-6); }
   .panel > :global(hr) { border: 0; border-top: 1px solid var(--sx-line); margin: var(--sx-s-3) 0; }

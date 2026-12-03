@@ -111,6 +111,13 @@
    * pantalla. El ⓘ de `hintDot` no se muestra: no tiene a qué pegarse.
    */
   export let labelHidden = false;
+  /**
+   * El nombre de la casilla para `invalidFields` (ver invalid.js): sale como
+   * `data-field` en la raíz. Es el campo tal como lo nombra el payload
+   * —`code`, `lines[2].quantity`—; los controles de la familia reenvían acá su
+   * `name`. Sin nombre, la casilla no participa y nada cambia.
+   */
+  export let name = undefined;
 
   /**
    * Where the value came from, if the person did not type it: «la plantilla
@@ -132,8 +139,19 @@
   $: msgId = `${fid}-m`;
   $: originId = `${fid}-o`;
 
-  $: invalid = !!error;
-  $: message = error || warning;
+  // LO QUE `invalidFields` EMPUJA. La acción vive en el <form> y no conoce
+  // componentes: le habla a la casilla con un evento del DOM, `sxinvalid`, y
+  // el Field lo pinta en su renglón de siempre. La prop `error` gana: quien ya
+  // pasa su mensaje sigue viendo el suyo.
+  let pushed = '';
+  function onPushed(e) {
+    pushed = e.detail?.message ?? '';
+    if (e.detail) e.detail.handled = true;
+  }
+  $: problem = error || pushed;
+
+  $: invalid = !!problem;
+  $: message = problem || warning;
   // `hintDot` sólo se activa con una etiqueta a la que pegar el punto; sin
   // ella, la ayuda vuelve al párrafo inline (y a `aria-describedby`). Cuando el
   // punto SÍ se muestra, la explicación la carga el InfoDot —su propio tooltip
@@ -163,9 +181,17 @@
   }
 </script>
 
-<div class="field" class:disabled class:no-frame={!frame} class:dense>
+<div
+  class="field" class:disabled class:no-frame={!frame} class:dense
+  data-field-box
+  data-field={name || undefined}
+  data-field-control={name ? fid : undefined}
+  on:sxinvalid={onPushed}
+>
   {#if label}
-    <div class="head" class:sr={labelHidden}>
+    <!-- `data-field-skip`: el ⓘ y la acción de la cabecera no son el control;
+         el foco de una casilla inválida no cae en ellos. -->
+    <div class="head" class:sr={labelHidden} data-field-skip>
       <span class="lblwrap">
         <svelte:element
           this={group ? 'span' : 'label'}
@@ -203,10 +229,10 @@
     <!-- Always in the DOM, empty most of the time: a live region that appears
          at the same moment as its text is a live region nobody hears. -->
     <div class="msgs" id={msgId} aria-live="polite">
-      {#if error}
+      {#if problem}
         <p class="msg bad" in:arrive>
           <svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="currentColor" /></svg>
-          <span class="txt"><b class="prob">{error}</b>{#if fix}{' '}{fix}{/if}</span>
+          <span class="txt"><b class="prob">{problem}</b>{#if fix}{' '}{fix}{/if}</span>
         </p>
       {:else if warning}
         <p class="msg warn" in:arrive>

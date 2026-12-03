@@ -49,7 +49,8 @@ export {
   Field, Input, NumberInput, Textarea, Select, Combobox, SearchPicker,
   Checkbox, Radio, Switch, DateInput, FileDrop, ImportPreview, ChoiceCards, today,
   Calendar, DateRange, DatePicker, parseLocalDate,
-  DivisionPicker, divisionOptions
+  DivisionPicker, divisionOptions,
+  invalidFields, focusInvalid, clearInvalid, fromViolations
 } from './form/index.js';
 
 // ── nav · where am I, what am I looking at, how do I get to the other thing ─

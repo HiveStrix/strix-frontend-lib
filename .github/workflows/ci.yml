@@ -87,3 +87,9 @@ jobs:
 
       - name: Construir el catálogo
         run: pnpm build
+
+      # LAS PRUEBAS. `node --test`, sin corredor: la utilidad de casillas
+      # inválidas contra un DOM mínimo y el `name` de cada control renderizado en
+      # el servidor. Van en este job porque las segundas necesitan Vite y Svelte.
+      - name: Correr las pruebas
+        run: pnpm test

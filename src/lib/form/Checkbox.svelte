@@ -65,7 +65,7 @@
   }
 </script>
 
-<label class="cb" class:disabled class:invalid>
+<label class="cb" class:disabled class:invalid data-field={name || undefined}>
   <input
     bind:this={el}
     type="checkbox"

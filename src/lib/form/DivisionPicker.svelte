@@ -39,6 +39,8 @@
   export let required = false;
   export let optional = false;
   export let error = '';
+  /** El nombre de la casilla para `invalidFields`: sale como `data-field`. */
+  export let name = undefined;
 
   const dispatch = createEventDispatcher();
 
@@ -77,7 +79,7 @@
 {#if visible}
   {#if asCombobox}
     <Combobox
-      {label} {hint} {hintDot} {options} {disabled} {dense} {required} {optional} {error}
+      {label} {hint} {hintDot} {options} {disabled} {dense} {required} {optional} {error} {name}
       value={current}
       noun="división"
       nounPlural="divisiones"
@@ -86,7 +88,7 @@
     />
   {:else}
     <Select
-      {label} {hint} {hintDot} {disabled} {dense} {required} {optional} {error}
+      {label} {hint} {hintDot} {disabled} {dense} {required} {optional} {error} {name}
       options={selectOptions}
       value={current}
       placeholder={allLabel ? '' : placeholder}

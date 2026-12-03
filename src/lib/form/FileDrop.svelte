@@ -60,6 +60,8 @@
   export let label = '';
   export let hint = '';
   export let error = '';
+  /** El nombre de la casilla para `invalidFields`: sale como `data-field`. */
+  export let name = undefined;
   export let fix = '';
   export let warning = '';
   export let required = false;
@@ -137,7 +139,7 @@
 </script>
 
 <Field
-  {label} {hint} {error} {fix} {warning} {required} {optional} {disabled}
+  {name} {label} {hint} {error} {fix} {warning} {required} {optional} {disabled}
   id={fid} frame={false}
   let:describedBy
   let:invalid
