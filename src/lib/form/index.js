@@ -54,3 +54,8 @@ export { default as DatePicker } from './DatePicker.svelte';
 // las mismas etiquetas.
 export { default as DivisionPicker } from './DivisionPicker.svelte';
 export { divisionOptions } from './divisionOptions.js';
+// Señalar la casilla que falló y llevar a la persona hasta ella, igual en todo
+// el sistema: `use:invalidFields={{ errors }}` en el <form>, `name` en cada
+// control. `fromViolations` arma el mapa con lo que dijo el servidor. El
+// argumento entero está en la cabecera de invalid.js.
+export { invalidFields, focusInvalid, clearInvalid, fromViolations } from './invalid.js';

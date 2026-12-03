@@ -378,7 +378,7 @@
 <svelte:window on:resize={() => open && place()} />
 
 <Field
-  {label} {labelHidden} {hint} {hintDot} {error} {fix} {warning} {required} {optional} {disabled} {dense}
+  {name} {label} {labelHidden} {hint} {hintDot} {error} {fix} {warning} {required} {optional} {disabled} {dense}
   id={fid} {origin} {originValue} {changed}
   on:revert
   let:id={boxId}

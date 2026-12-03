@@ -42,6 +42,8 @@
   /** Add «Sí / No» beside the track. Worth it when somebody has to be sure. */
   export let words = false;
   export let id = '';
+  /** El nombre de la casilla para `invalidFields`: sale como `data-field`. */
+  export let name = undefined;
 
   const dispatch = createEventDispatcher();
   const n = ++seq;
@@ -79,7 +81,7 @@
   }
 </script>
 
-<div class="sw" class:disabled={locked}>
+<div class="sw" class:disabled={locked} data-field={name || undefined}>
   <!-- El texto togglea igual que el control, como lo haría un <label for> —
        que acá no aplica porque el control es un <button role="switch">, no un
        input. El click es cortesía de puntero; el foco y el teclado siguen

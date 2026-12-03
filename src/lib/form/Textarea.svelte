@@ -113,7 +113,7 @@
 </script>
 
 <Field
-  {label} {labelHidden} {hint} {error} {fix} {warning} {required} {optional} {disabled} {readonly} {dense}
+  {name} {label} {labelHidden} {hint} {error} {fix} {warning} {required} {optional} {disabled} {readonly} {dense}
   {id} {origin} {originValue} {changed}
   on:revert
   let:id={fid}
