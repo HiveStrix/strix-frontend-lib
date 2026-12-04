@@ -156,13 +156,13 @@
   .tk {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 1.1;
-    transition: stroke-dashoffset 130ms var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0));
+    transition: stroke-dashoffset 130ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   input:checked:not(:indeterminate) + .box .tk {
     stroke-dashoffset: 0;
-    /* The house ease, not the expo glide: the expo would lay the short leg
-       down in a single frame, and the stroke has to be SEEN travelling. */
-    transition: stroke-dashoffset 340ms var(--sx-ease) 40ms;
+    /* 200ms, no delay: a checkbox is ticked all day, so the mark is drawn in
+       a fifth of a second and starts the moment the box does. */
+    transition: stroke-dashoffset 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   /* The third state grows out from its middle — «some», spreading. */
   .bar {
