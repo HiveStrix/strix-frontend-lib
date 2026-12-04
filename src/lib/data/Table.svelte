@@ -1056,14 +1056,21 @@
     from { grid-template-rows: 0fr; overflow: hidden; }
     to   { grid-template-rows: 1fr; overflow: hidden; }
   }
-  /* `padding-block: 0` en el primer cuadro: si no, el relleno del hijo es el
-     piso de la fila `0fr` y el hueco arrancaría de golpe en ~30px. */
+  /* El hijo no lleva `padding` vertical (ver los espaciadores abajo): ese
+     relleno es el piso de la fila `0fr` y el hueco arrancaría de golpe en
+     ~30px sin necesidad de animar `padding`. */
   @keyframes sx-unfold-in {
     from { opacity: 0; transform: translateY(-6px); overflow: hidden; }
     to   { overflow: hidden; }
   }
+  /* El relleno de arriba y de abajo es de DOS espaciadores y no de `padding`:
+     el relleno es el piso de la fila `0fr` (arrancaría en 32px de golpe, o
+     habría que animar `padding`, que es layout), y un espaciador es contenido,
+     que el `0fr` sí recorta. Se ve igual: la caja mide lo mismo. */
+  .detbox::before, .detbox::after { content: ''; display: block; height: var(--sx-s-4); }
+  .cdetail::before, .cdetail::after { content: ''; display: block; height: var(--sx-s-3); }
   .detbox {
-    padding: var(--sx-s-4);
+    padding: 0 var(--sx-s-4);
     margin-inline: var(--sx-s-4);
     border-radius: var(--sx-r-2);
     background: var(--sx-sunk);
@@ -1193,7 +1200,7 @@
   .cmore:focus-visible { outline: 2px solid var(--sx-ink); outline-offset: 1px; }
 
   .cdetail {
-    padding: var(--sx-s-3);
+    padding: 0 var(--sx-s-3);
     border-radius: var(--sx-r-1);
     background: var(--sx-sunk);
     font-size: var(--sx-t-sm);
