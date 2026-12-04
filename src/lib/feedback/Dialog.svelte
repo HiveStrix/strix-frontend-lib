@@ -228,16 +228,20 @@
     align-items: flex-start;
     justify-content: center;
     padding: var(--sx-s-12) var(--sx-s-4) var(--sx-s-4);
-    /* El velo cae más despacio que el panel llega: primero se apaga la sala,
-       después viene lo que hay que leer. */
-    animation: scrim-in 320ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
+    /* El velo se enciende un pelo antes de que el panel termine de llegar
+       (200ms contra 220ms): primero se apaga la sala, después viene lo que
+       hay que leer. Sólo opacidad. */
+    opacity: 1;
+    transition: opacity 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   /* A light frost, ONLY where it exists and only as a ramp on top of the
      `--sx-scrim` colour — the veil is still carried by the colour, as the note
      above demands; the blur is a garnish Firefox-without-it simply skips. A
-     dialog is a wall, so blurring what is behind it costs nothing to read. */
+     dialog is a wall, so blurring what is behind it costs nothing to read.
+     It is FIXED, not animated: animating `backdrop-filter` re-blurs the whole
+     page behind on every frame, and the scrim's own fade already carries it. */
   @supports (backdrop-filter: blur(1px)) {
-    .scrim { backdrop-filter: blur(3px); animation-name: scrim-in, scrim-frost; }
+    .scrim { backdrop-filter: blur(3px); }
   }
 
   .panel {
@@ -251,12 +255,17 @@
     color: var(--sx-ink);
     border-radius: var(--sx-r-3);
     box-shadow: var(--sx-e-3);
-    /* VIENE HACIA VOS, no aparece: un poco más chico, un poco más abajo y
-       desenfocado, y se asienta con una desaceleración larga. `backwards`
-       sólo sostiene el primer cuadro; al terminar no queda ni `transform` ni
-       `filter` colgado que atrape a un `fixed` de adentro. */
-    transform-origin: 50% 30%;
-    animation: panel-in 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
+    /* VIENE, no aparece: 8px más abajo y transparente, y se asienta con una
+       desaceleración larga en 220ms (un diálogo se abre para actuar YA, y el
+       de confirmar se ve decenas de veces). Sin escala ni desenfoque. Un
+       modal queda centrado, así que no lleva origen. `backwards` sólo
+       sostiene el primer cuadro; al terminar no queda ni `transform` ni
+       `filter` colgado que atrape a un `fixed` de adentro. Es una transición
+     con `@starting-style` (abajo) y no un keyframe: así, en movimiento
+     reducido se va el desplazamiento y queda el fundido. */
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 220ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)), translate 220ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   /* Widths in `ch`: a dialog is prose plus controls, and the measure is what
      decides how wide it should be. */
@@ -322,10 +331,9 @@
     border-radius: 0 0 var(--sx-r-3) var(--sx-r-3);
   }
 
-  @keyframes scrim-in { from { opacity: 0; } }
-  @keyframes scrim-frost { from { backdrop-filter: blur(0); } }
-  @keyframes panel-in {
-    from { opacity: 0; transform: translateY(12px) scale(.94); filter: blur(6px); }
+  @starting-style {
+    .scrim { opacity: 0; }
+    .panel { opacity: 0; translate: 0 8px; }
   }
 
   /* A tablet in landscape is 1024px wide and is still poked with a thumb, so
@@ -339,7 +347,8 @@
       width: 100%;
       max-height: 100%;
       border-radius: var(--sx-r-3) var(--sx-r-3) 0 0;
-      animation-name: sheet-in;
+      /* La hoja recorre toda su altura: conserva sus 420ms. */
+      transition: translate 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
     }
     .x { width: var(--sx-touch); height: var(--sx-touch); margin: calc(var(--sx-s-2) * -1); }
     .x svg { width: 1em; height: 1em; }
@@ -347,12 +356,20 @@
   }
   /* La hoja sube entera desde el borde donde ya está la mano, y frena al
      llegar: el mismo ease-out, más recorrido. */
-  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @media (max-width: 560px), (pointer: coarse) {
+    @starting-style {
+      .panel { opacity: 1; translate: 0 100%; }
+    }
+  }
 
   /* No exit animation, on purpose: the focus return hangs off destroy (rule 4
      above), and an outro would hold the node — and the focus — for its whole
      duration. It leaves at once, like Sheet. */
   @media (prefers-reduced-motion: reduce) {
-    .scrim, .panel { animation: none; }
+    .scrim, .panel { transition: opacity var(--sx-fast, 120ms) ease; }
+    @starting-style {
+      .scrim { opacity: 0; }
+      .panel { opacity: 0; translate: 0 0; }
+    }
   }
 </style>
