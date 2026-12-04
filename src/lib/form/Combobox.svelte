@@ -107,7 +107,7 @@
   // en cada `scroll` y `resize` mientras la lista está abierta. Donde
   // `popover` no existe, `.pop` cae en exactamente lo de siempre.
   import { createEventDispatcher, tick, onDestroy } from 'svelte';
-  import { backOut } from 'svelte/easing';
+  import { quintOut } from 'svelte/easing';
   import Field from './Field.svelte';
   import { supportsPopover, syncPopover } from '../shell/toplayer.js';
 
@@ -555,7 +555,9 @@
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function popIn() {
     if (still()) return { duration: 0 };
-    return { duration: 260, easing: backOut, css: (t) => `opacity: ${Math.min(1, t * 1.5)}; transform: scale(${0.5 + 0.5 * t})` };
+    // Nothing enters from half its size, and nothing overshoots: 160ms,
+    // from 0.9 and transparent, on the same curve as `--sx-ease-out`.
+    return { duration: 160, easing: quintOut, css: (t) => `opacity: ${t}; transform: scale(${0.9 + 0.1 * t})` };
   }
   function fadeOut() {
     if (still()) return { duration: 0 };
@@ -879,8 +881,8 @@
   @supports (overlay: auto) {
     .pop.fx {
       transition:
-        opacity var(--sx-dur-pop-out, 110ms) var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
-        transform var(--sx-dur-pop-out, 110ms) var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
+        opacity var(--sx-dur-pop-out, 110ms) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+        transform var(--sx-dur-pop-out, 110ms) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
         overlay var(--sx-dur-pop-out, 110ms) allow-discrete,
         display var(--sx-dur-pop-out, 110ms) allow-discrete;
     }
