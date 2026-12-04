@@ -916,7 +916,7 @@
     flex: none;
     opacity: .28;
     transition:
-      transform var(--sx-slow) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      transform var(--sx-fast) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
       opacity var(--sx-beat) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   .sortbtn:hover .arw { opacity: .6; }
@@ -962,12 +962,14 @@
   tbody tr.row { position: relative; transition: background 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)); }
   tbody tr.row td { transition: background-color 240ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)); }
   /* Las filas LLEGAN juntas, como un cuerpo: cuando la tabla reemplaza al
-     esqueleto (o a un estado vacío), el cuerpo sube 6px y se enciende. En el
+     esqueleto (o a un estado vacío), el cuerpo se enciende —sólo opacidad,
+     160ms: se ve al cambiar de pantalla y al filtrar, y no debe hacer
+     esperar ni mover los datos—. En el
      `tbody` y no en cada `tr`: una fila que se mueve al ordenar se re-inserta
      en el DOM, y una animación por fila se volvería a disparar sólo en las que
      se movieron. */
-  tbody.rows { animation: sx-rows-in 460ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards; }
-  @keyframes sx-rows-in { from { opacity: 0; transform: translateY(6px); } }
+  tbody.rows { animation: sx-rows-in 160ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards; }
+  @keyframes sx-rows-in { from { opacity: 0; } }
   /* EL ESCALÓN DEL CURSOR. Iba a --sx-sunk, y ahí está la trampa de todo este
      rebind: en una dirección de vidrio --sx-sunk es blanco translúcido y ACLARA
      la fila; en una opaca es un gris y la misma regla la OSCURECE. Con Nácar
@@ -1034,9 +1036,7 @@
 
   .detrow td {
     padding: 0 0 var(--sx-s-4); height: auto; white-space: normal;
-    animation: sx-unfold-td 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
   }
-  @keyframes sx-unfold-td { from { padding-bottom: 0; } }
 
   /* EL DETALLE SE DESPLIEGA, no aparece. Una grilla de una fila que va de
      `0fr` a `1fr` es la única forma de animar «hasta el alto que tenga» sin
@@ -1046,11 +1046,11 @@
      abre. Donde `grid-template-rows` no interpola, simplemente aparece. */
   .unfold {
     display: grid;
-    animation: sx-unfold 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
+    animation: sx-unfold 220ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
   }
   .unfold > * {
     min-height: 0;
-    animation: sx-unfold-in 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) 60ms backwards;
+    animation: sx-unfold-in 220ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) 60ms backwards;
   }
   @keyframes sx-unfold {
     from { grid-template-rows: 0fr; overflow: hidden; }
@@ -1059,7 +1059,7 @@
   /* `padding-block: 0` en el primer cuadro: si no, el relleno del hijo es el
      piso de la fila `0fr` y el hueco arrancaría de golpe en ~30px. */
   @keyframes sx-unfold-in {
-    from { opacity: 0; transform: translateY(-6px); padding-block: 0; overflow: hidden; }
+    from { opacity: 0; transform: translateY(-6px); overflow: hidden; }
     to   { overflow: hidden; }
   }
   .detbox {
@@ -1126,7 +1126,7 @@
 
   .cards {
     list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sx-s-3);
-    animation: sx-rows-in 460ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
+    animation: sx-rows-in 160ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
   }
   .card {
     position: relative;
@@ -1218,6 +1218,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sortbtn, .arw, .disc, .disc svg, .cmore svg, .cdir svg, tbody tr.row, tbody tr.row td { transition: none; }
-    tbody.rows, .cards, .unfold, .unfold > *, .detrow td { animation: none; }
+    tbody.rows, .cards, .unfold, .unfold > * { animation: none; }
   }
 </style>
