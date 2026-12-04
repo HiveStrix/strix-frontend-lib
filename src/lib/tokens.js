@@ -1196,11 +1196,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sx-stagger > *:nth-child(4) { animation-delay: 120ms; }
 .sx-stagger > *:nth-child(5) { animation-delay: 160ms; }
 .sx-stagger > *:nth-child(n+6) { animation-delay: 200ms; }
+/* Reducido es «más gentil», no «cero»: se va lo que MUEVE (transform,
+   translate, scale, tamaño, posición) y se queda lo que avisa (opacidad y
+   color), en 120ms. Una regla con '*' no puede mirar adentro de una
+   'transition', así que hace lo contrario: reemplaza la LISTA de propiedades
+   que se transicionan por una lista corta de fundidos. Lo demás cambia de
+   golpe. Las animaciones de keyframes siguen terminando al instante
+   (.01ms): ahí no se puede separar el fundido del desplazamiento. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke, text-decoration-color, visibility !important;
+    transition-duration: 120ms !important;
+    transition-delay: 0s !important;
   }
 }
 `;
