@@ -121,18 +121,6 @@
   /* The pressed state is drawn with an inset ring in the tone's own ink, so a
      selected filter still reads as the state it names. */
   button.pill[aria-pressed='true'] { box-shadow: var(--sx-e-pill, 0 0 transparent), 0 0 0 1.5px currentColor inset; }
-  /* Turning ON, the mark pops — a small swell past its size and back. A
-     keyframe and not a transition, because on and off rest at the same size;
-     it plays again every time the filter is switched back on. */
-  .mk { transform-origin: center; }
-  button.pill[aria-pressed='true'] .mk {
-    animation: sx-pill-pop 420ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
-  }
-  @keyframes sx-pill-pop {
-    0% { scale: .4; }
-    100% { scale: 1; }
-  }
-
   @media (pointer: coarse) {
     button.pill { min-height: var(--sx-touch); padding-inline: var(--sx-s-4); }
   }
@@ -141,6 +129,5 @@
     button.pill { transition: none; }
     button.pill:hover { transform: none; }
     button.pill:active { scale: none; }
-    button.pill[aria-pressed='true'] .mk { animation: none; }
   }
 </style>
