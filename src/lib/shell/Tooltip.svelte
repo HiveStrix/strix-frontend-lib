@@ -330,16 +330,17 @@
        cerca del control y un pelo más chico, y al mostrarse se separa hacia su
        sitio. `translate`/`scale` sueltos y no dentro de `transform`, porque
        `transform` ya es del centrado (`translate…(-50%)`, abajo) y se componen
-       sin pisarse. La salida es más corta que la llegada y acelera al irse.
+       sin pisarse. La salida es más corta que la llegada y también desacelera: un `ease-in`
+       arranca lento justo cuando quien miraba ya se fue a otra cosa.
        `opacity` va PRIMERA en la lista: `scheduleExit()` lee la duración
        computada con `parseFloat`, que se queda con el primer valor. */
     translate: var(--tip-dx, 0) var(--tip-dy, 0);
     scale: .96;
     transition:
-      opacity 110ms var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
-      visibility 110ms var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
-      translate 110ms var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
-      scale 110ms var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0));
+      opacity 110ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      visibility 110ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      translate 110ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      scale 110ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
     /* Estos seis pisan la hoja de estilos de `popover` (`margin: auto; border:
        solid; overflow: auto; height: fit-content; inset: 0`), activa apenas
        el atributo está escrito — abierto o no. La más importante es `display:
