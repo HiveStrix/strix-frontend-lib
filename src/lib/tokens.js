@@ -782,10 +782,12 @@ export const TOKENS = {
   '--sx-beat': '220ms',
   '--sx-slow': '380ms',
   // Las cosas no aparecen: vienen. `out` es la llegada (desaceleración
-  // exponencial) para todo lo que viaja; `spring` es un sobrepaso suave que
-  // sólo lleva lo CHICO (la perilla de un Switch, el punto de un Radio, una
-  // marca que brota) — nunca un diálogo ni una tarjeta; `in` es la salida,
-  // siempre más corta que la entrada. Los componentes los piden con fallback,
+  // exponencial) para todo lo que viaja, y TAMBIÉN para lo que se va: una
+  // salida con `in` arranca lenta justo cuando quien miraba ya se fue; `spring`
+  // es un sobrepaso suave que sólo lleva lo CHICO (el punto de un Radio, una
+  // marca que brota) — nunca un diálogo, una tarjeta, la perilla de un Switch
+  // ni nada que se use todo el día; `in` queda para los retiros de marcas
+  // chicas, siempre más cortos que la entrada. Los componentes los piden con fallback,
   // así que un anfitrión con tokens viejos no pierde la moción.
   '--sx-ease-out': 'cubic-bezier(.16, 1, .3, 1)',
   '--sx-ease-spring': 'cubic-bezier(.34, 1.56, .64, 1)',
