@@ -177,10 +177,10 @@
        the other place — which still reads, because the position and the glyph
        are both doing the work. */
     transform: translateX(0);
-    /* Travel and stretch ride a spring on the way home; while the track is
-       held they switch to a quick ease-out (see the press below). */
-    --sw-travel: 440ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
-    --sw-stretch: 380ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+    /* A switch in an ERP does not bounce: travel and stretch are one quick
+       ease-out, the same one the pressed state below uses. */
+    --sw-travel: 180ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
+    --sw-stretch: 180ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
     transition:
       transform var(--sw-travel),
       width var(--sw-stretch),
