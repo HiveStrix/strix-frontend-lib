@@ -199,12 +199,12 @@
     /* --sx-btn-radius: perilla de la variante (píldora); main, --sx-r-2. */
     border-radius: var(--sx-btn-radius, var(--sx-r-2));
     /* Two clocks, swapped by :active (see Pressed). The lift and the shadow
-       glide; the scale gives back on a spring, so releasing a key feels like
-       the key pushing back, not like a style being removed. `translate` and
+       glide; the scale gives back on a quick ease-out (no bounce), so releasing a
+       key still reads as the key coming up. `translate` and
        `scale` are separate properties from `transform` so the hover lift and
        the press can each keep their own timing. */
     --btn-glide: 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
-    --btn-give: 440ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+    --btn-give: 160ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
     transition:
       background-color var(--sx-fast) var(--sx-ease),
       border-color var(--sx-fast) var(--sx-ease),
@@ -286,20 +286,6 @@
     transition: height var(--sx-beat) var(--sx-ease), background var(--sx-fast) var(--sx-ease);
     pointer-events: none;
   }
-  /* The sweep: one specular streak that crosses on hover, then is gone. */
-  .solid::after {
-    content: "";
-    position: absolute;
-    top: -60%;
-    height: 220%;
-    left: -45%;
-    width: 32%;
-    z-index: 2;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent);
-    transform: skewX(-16deg);
-    opacity: 0;
-    pointer-events: none;
-  }
   /* TINTED. The accent, cleared with the surface; `--sx-btn-tint` is the knob.
      The label is a strong accent-ink so it stays legible as the wash shifts. */
   .outline {
@@ -341,7 +327,7 @@
      looking hovered until something else is touched. The filled variants lift,
      because a raised key is what they are pretending to be; the flat ones only
      change ground, because a lift inside a dense table row is jitter. */
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .solid:not(:disabled):not(.locked):hover,
     .danger:not(:disabled):not(.locked):hover {
       translate: 0 -1px;
@@ -350,14 +336,12 @@
     .solid:not(:disabled):not(.locked):hover {
       box-shadow: var(--btn-inset, var(--sx-e-inset)), var(--sx-e-primary, var(--sx-e-2));
     }
-    /* Glossy catches the light: the sheen grows and brightens, and a single
-       streak crosses once. This is the ONLY variant that animates. */
+    /* Glossy catches the light: the sheen grows and brightens. (It used to
+       send a streak across too; 850ms of decoration on the most-hovered
+       control in the product is gone.) */
     .solid:not(:disabled):not(.locked):hover::before {
       height: 58%;
       background: linear-gradient(180deg, rgba(255, 255, 255, calc(var(--sx-btn-gloss, .42) + .2)), rgba(255, 255, 255, 0));
-    }
-    .solid:not(:disabled):not(.locked):hover::after {
-      animation: sx-btn-sweep 850ms var(--sx-ease) forwards;
     }
     /* Tinted deepens by one notch of the knob — it lifts in colour, never
        sinks into grey (the --sx-sunk bug from Table/Tabs/Menu). */
@@ -377,12 +361,6 @@
     /* The glyph leans in a hair — every variant, flat ones included: it says
        «this one» without moving the box inside a dense row. */
     .sx-btn:not(:disabled):not(.locked):hover .ic { scale: 1.08; }
-  }
-  @keyframes sx-btn-sweep {
-    0% { left: -45%; opacity: 0; }
-    15% { opacity: 1; }
-    55% { opacity: 1; }
-    100% { left: 130%; opacity: 0; }
   }
 
   .sx-btn:not(:disabled):not(.locked):active { transform: none; }
@@ -477,8 +455,7 @@
     border-color: var(--sx-line);
   }
   /* A disabled key is furniture: no gloss, no sheen to catch. */
-  .solid:disabled::before, .solid.off::before,
-  .solid:disabled::after, .solid.off::after { display: none; }
+  .solid:disabled::before, .solid.off::before { display: none; }
   /* Working is not unavailable: it keeps its weight and only says it is thinking. */
   .sx-btn.busy { cursor: progress; }
   .busy .face { visibility: hidden; }
@@ -520,8 +497,7 @@
     .sx-btn { transition: none; }
     .sx-btn:hover { transform: none; }
     .sp { animation: none; }
-    /* No sweep, no growing gloss — the gloss stays at its resting size. */
-    .solid::after { display: none; }
+    /* No growing gloss — the gloss stays at its resting size. */
     .solid::before { transition: none; }
     /* No lift, no squeeze, no leaning glyph: the sink still says «pressed». */
     .sx-btn:not(:disabled):not(.locked):hover,
