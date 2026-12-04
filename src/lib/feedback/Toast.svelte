@@ -117,8 +117,9 @@
   $: calm = toasts.filter((t) => t.tone !== 'critical');
 
   // ── La moción que CSS no alcanza ──────────────────────────────────────────
-  // La LLEGADA es un keyframe de CSS (ver `toast-in`): no depende de que este
-  // script corra. Lo que sí necesita JS son las otras dos cosas: que la pila se
+  // La LLEGADA es una transición de CSS con `@starting-style` (ver `.toast`):
+  // no depende de que este script corra, y como es transición y no keyframe
+  // se retoma desde donde esté si llegan varios toasts seguidos. Lo que sí necesita JS son las otras dos cosas: que la pila se
   // REACOMODE deslizándose cuando uno se va (`flip`), y que el que se va SALGA
   // hacia su borde en vez de desaparecer. Ninguna de las dos toca los relojes
   // de arriba: el aviso ya fue despachado cuando esto empieza, sólo se está
@@ -141,10 +142,12 @@
     node.style.pointerEvents = 'none';
     const down = narrow();
     return {
-      duration: still() ? 0 : 200,
+      duration: still() ? 120 : 200,
       easing: cubicIn,
       css: (t, u) =>
-        `opacity:${t};translate:${down ? `0 ${u * 14}px` : `${u * 32}px 0`};scale:${0.96 + 0.04 * t}`
+        still()
+          ? `opacity:${t}`
+          : `opacity:${t};translate:${down ? `0 ${u * 14}px` : `${u * 32}px 0`};scale:${0.96 + 0.04 * t}`
     };
   }
   const glide = (node, fromTo) => flip(node, fromTo, { duration: still() ? 0 : 360, easing: expoOut });
@@ -243,11 +246,23 @@
     box-shadow: var(--sx-e-3), var(--sx-e-inset), inset var(--sx-tone-bar, 3px) 0 0 var(--t-bar);
     font-size: var(--sx-t-sm);
     line-height: 1.45;
-    /* Llega desde su borde, un poco más chico y desenfocado, y se asienta: no
-       aparece en la cara de nadie. Es un panel acotado y flotante, el único
-       lugar donde el sistema se permite un desenfoque. */
+    /* Llega desde su borde, un poco más chico, y se asienta: no aparece en la
+       cara de nadie. Es una TRANSICIÓN con `@starting-style` (abajo) y no un
+       keyframe: los toasts se agregan seguido y una transición se retoma desde
+       donde esté en vez de reiniciarse. 400ms con `ease` es la cifra de Sonner,
+       la excepción de los avisos. `translate`/`scale` y no `transform`: el
+       `transform` de este nodo es de `flip`. Sin desenfoque. */
     transform-origin: 100% 100%;
-    animation: toast-in 440ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)) backwards;
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition:
+      opacity 400ms ease,
+      translate 400ms ease,
+      scale 400ms ease;
+  }
+  @starting-style {
+    .toast { opacity: 0; translate: 28px 0; scale: .96; }
   }
   .positive  { --t-ink: var(--sx-positive);  --t-band: var(--sx-positive-band);  --t-bar: var(--sx-positive); }
   .attention { --t-ink: var(--sx-attention); --t-band: var(--sx-attention-band); --t-bar: var(--sx-attention); }
@@ -305,23 +320,25 @@
   /* El botón de cerrar se ilumina bajo el cursor; --sx-sunk lo hundía. */
   .x:hover { background: var(--sx-accent-soft); color: var(--sx-ink); }
 
-  @keyframes toast-in {
-    from { opacity: 0; transform: translateX(28px) scale(.96); filter: blur(4px); }
-  }
-  @keyframes toast-rise {
-    from { opacity: 0; transform: translateY(20px) scale(.97); filter: blur(4px); }
-  }
 
   /* On a phone the stack spans the column, because a 46ch card floating in the
      corner of a 390px screen is a card with four words per line. */
   @media (max-width: 560px), (pointer: coarse) {
     .stack { left: var(--sx-s-3); right: var(--sx-s-3); width: auto; }
-    .toast { transform-origin: 50% 100%; animation-name: toast-rise; }
+    .toast { transform-origin: 50% 100%; }
+    @starting-style {
+      .toast { translate: 0 20px; scale: .97; }
+    }
     .act, .x { min-height: var(--sx-touch); min-width: var(--sx-touch); }
     .act { padding-inline: var(--sx-s-4); font-size: var(--sx-t-sm); }
   }
 
+  /* Reducido: llega y se va con un fundido, sin desplazarse ni cambiar de
+     tamaño. */
   @media (prefers-reduced-motion: reduce) {
-    .toast { animation: none; }
+    .toast { transition: opacity var(--sx-fast, 120ms) ease; }
+    @starting-style {
+      .toast { translate: 0 0; scale: 1; }
+    }
   }
 </style>
