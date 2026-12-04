@@ -678,8 +678,8 @@
   @supports (overlay: auto) {
     .pop.fx {
       transition:
-        opacity var(--sx-dur-pop-out, 110ms) var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
-        transform var(--sx-dur-pop-out, 110ms) var(--sx-ease-in, cubic-bezier(.5, 0, .75, 0)),
+        opacity var(--sx-dur-pop-out, 110ms) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+        transform var(--sx-dur-pop-out, 110ms) var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
         overlay var(--sx-dur-pop-out, 110ms) allow-discrete,
         display var(--sx-dur-pop-out, 110ms) allow-discrete;
     }

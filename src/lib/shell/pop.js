@@ -71,12 +71,12 @@ function ms(node, name, fallback) {
 // cuadro, así que la curva tiene que ser una función y no un `cubic-bezier()`.
 // La transición corre LINEAL (`t` es tiempo, no progreso curvado) y cada
 // propiedad aplica su propia curva adentro de `css`: el viaje y la escala
-// desaceleran al llegar (cúbica) y aceleran al irse, como `--sx-ease-in`; la
-// opacidad va casi lineal. Darle a la opacidad la misma curva que al viaje
+// desaceleran (cúbica) tanto al llegar como al irse —`ease-out` los dos
+// sentidos; una salida con `ease-in` arranca lenta justo cuando quien eligió
+// ya se fue a otra cosa—; la opacidad va casi lineal. Darle a la opacidad la misma curva que al viaje
 // fue el error de antes: con una desaceleración fuerte llega a 0.98 en el
 // primer tercio y el ojo ya no ve un fundido.
 const easeOut = (t) => 1 - (1 - t) ** 3;
-const easeIn = (t) => t * t * t;
 
 /**
  * Transición de Svelte para paneles que cuelgan de un disparador.
@@ -103,7 +103,7 @@ export function pop(node, params = {}, opts = {}) {
       // `t` va de 0 a 1 al entrar y de 1 a 0 al salir, siempre lineal en el
       // tiempo. `k` es cuánto del camino está recorrido, con la curva que
       // corresponde a la dirección.
-      const k = leaving ? 1 - easeIn(1 - t) : easeOut(t);
+      const k = leaving ? 1 - easeOut(1 - t) : easeOut(t);
       // Hacia el disparador: un panel que cuelga abajo llega desde arriba
       // (y negativo), uno que abrió hacia arriba llega desde abajo.
       const dy = (isUp() ? 1 : -1) * distance * (1 - k);

@@ -218,7 +218,7 @@
        pill reaches it rather than before it has left the last one. */
     transition: background var(--sx-fast) var(--sx-ease),
                 color 280ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-                scale 380ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+                scale 140ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
 
   .sg:hover:not(:disabled):not(.on) { color: var(--sx-ink); }
@@ -250,17 +250,16 @@
     box-shadow: var(--sx-e-1);
     pointer-events: none;
   }
-  /* The trip glides; the SIZE springs. A spring on the trip overshoots by a
-     tenth of the distance — 17px on a 170px crossing — and this track clips
-     (the scroll box and the feathered edges above), so the pill would bury
-     itself in the wall at either end. On the width the overshoot is a tenth
-     of the difference between two labels: a small elastic give as the pill
-     settles onto its word, which is where the life is. */
+  /* The trip glides and so does the size: a crossing of six segments is
+     something people do all day, so it takes 200ms and does not bounce (a
+     spring on the width used to give a small elastic settle; in an ERP it
+     read as delay, not as life). The track clips, so nothing overshoots into
+     the wall either. */
   .thumb.travel {
     transition:
-      transform 460ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-      width 460ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1)),
-      height 460ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
+      transform 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      width 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      height 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
 
   .seg.sm { min-height: var(--sx-s-8); }

@@ -352,33 +352,10 @@
     placeInk(true);
   }
 
-  // ── The panel arrives from the side it was asked for ────────────────────
-  // Choosing a tab to the right slides the new body in a few pixels from the
-  // right (and from the left for one to the left), fading up as it settles —
-  // the content follows the ink. A Web Animation and not a class: it runs on
-  // the panel the slot already rendered (nothing is re-mounted, no state in
-  // the panel is lost) and, when it ends, it is gone — no `transform` left
-  // hanging on an ancestor to trap a `position: fixed` inside it.
-  const still = () =>
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let panelEl;
-  let lastTop = null;
-  let slide = null;
-  $: arrive(activeTopKey);
-  function arrive(k) {
-    const i = items.findIndex((t) => t.key === k);
-    const from = lastTop;
-    lastTop = i;
-    if (from === null || from < 0 || i < 0 || from === i || !panelEl?.animate || still()) return;
-    slide?.cancel();
-    slide = panelEl.animate(
-      [
-        { opacity: 0, transform: `translateX(${i > from ? 14 : -14}px)` },
-        { opacity: 1, transform: 'none' }
-      ],
-      { duration: 320, easing: 'cubic-bezier(.16, 1, .3, 1)' }
-    );
-  }
+  // The panel does not travel. Changing tab is something people do all day,
+  // and a body that slides 14px for 320ms makes every change wait on the
+  // flourish; the ink already says where you went and the content simply IS
+  // there. (It used to slide in from the side of the tab that was chosen.)
 
   onMount(() => {
     if (typeof ResizeObserver === 'function') {
@@ -387,7 +364,7 @@
       watchTabs();
     }
     document.fonts?.ready.then(() => placeInk(false));
-    return () => { ro?.disconnect(); slide?.cancel(); };
+    return () => { ro?.disconnect(); };
   });
 </script>
 
@@ -478,7 +455,7 @@
          to tab to, and without a tab stop a keyboard user arrives at the tab,
          presses Tab, and lands past the very thing the tab just revealed. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="panel" id="{uid}-p" role="tabpanel" tabindex="0" bind:this={panelEl}
+    <div class="panel" id="{uid}-p" role="tabpanel" tabindex="0"
       aria-labelledby={activeTopKey != null ? tabId(activeTopKey) : undefined}>
       <slot {value} />
     </div>
@@ -569,8 +546,8 @@
      tens of pixels, which reads as wobble, not as life. */
   .ink.travel {
     transition:
-      transform 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-      width 420ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
+      transform 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
+      width 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
 
   .tab:disabled {

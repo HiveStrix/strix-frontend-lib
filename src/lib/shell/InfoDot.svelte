@@ -97,20 +97,24 @@
     font-style: normal;
     cursor: help;
     vertical-align: middle;
-    /* Lo único chico que se permite el resorte: al apuntarlo se hincha un
-       pelo y vuelve, como un botón que responde al dedo; el color se desliza
-       con la curva larga. */
+    /* Al apuntarlo se hincha un pelo (sólo con puntero fino, ver abajo), sin
+       resorte: es el control que más se repite en la pantalla. */
     transition:
       color 180ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
       border-color 180ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-      transform 320ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+      transform 140ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
   }
   /* El `i` centrado ópticamente pide un pelo de aire a la izquierda que el `?`
      no necesita. */
   .dot span { transform: translateY(-.02em); }
   .dot:not(.help) span { padding-inline-start: .04em; }
 
-  .dot:hover { color: var(--sx-ink); border-color: var(--sx-ink-3); transform: scale(1.12); }
+  .dot:hover { color: var(--sx-ink); border-color: var(--sx-ink-3); }
+  /* Un toque en pantalla táctil dispara un «hover» falso que dejaría el punto
+     hinchado hasta tocar otra cosa: el hinchado sólo existe con puntero fino. */
+  @media (hover: hover) and (pointer: fine) {
+    .dot:hover { transform: scale(1.12); }
+  }
   .dot:active { transform: scale(.94); transition-duration: 90ms; }
 
   .dot:focus-visible {
@@ -120,12 +124,13 @@
   :global([data-sx-theme='dark']) .dot:focus-visible,
   :global(.sx-dark) .dot:focus-visible { outline-color: var(--sx-n-0); }
 
-  /* En pantalla táctil el dedo necesita blanco de sobra: se agranda el área de
-     toque sin cambiar el tamaño visible del círculo, con un pseudo-elemento —
-     el mismo recurso que usa `.revert` en Field.svelte. */
+  /* El círculo mide ~18px: el área de toque se agranda sin cambiar el tamaño
+     visible, con un pseudo-elemento —el mismo recurso que usa `.revert` en
+     Field.svelte—. 4px de aire con puntero fino; el dedo necesita 10px. */
+  .dot { position: relative; }
+  .dot::after { content: ''; position: absolute; inset: -4px; }
   @media (pointer: coarse) {
-    .dot { position: relative; }
-    .dot::after { content: ''; position: absolute; inset: -10px; }
+    .dot::after { inset: -10px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
