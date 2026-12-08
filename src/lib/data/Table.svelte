@@ -1155,7 +1155,10 @@
   /* Label beside value, not a squeezed table: the eye reads a card down the
      left and lands on the figure on the right, which is the same movement the
      table's own numeric column asks for. */
-  .cfields { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--sx-s-2) var(--sx-s-4); }
+  /* The label column is capped at 45 %: with `auto`, one long label («Centro
+     de costo») left the value a sliver where a Pill ran out of the card and a
+     figure broke in half. The label wraps at its spaces instead. */
+  .cfields { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: var(--sx-s-2) var(--sx-s-4); }
   .cf { display: contents; }
   .cf dt { align-self: baseline; }
   .cf dd {
@@ -1170,7 +1173,11 @@
      its label above it — a note does not belong in a right-aligned column. */
   .cf.full dt { grid-column: 1 / -1; }
   .cf.full dd { grid-column: 1 / -1; text-align: left; }
-  .cf dd.sx-num { font-family: var(--sx-num-font, inherit); }
+  /* A figure is read whole or not at all: never split it across lines. */
+  .cf dd.sx-num { font-family: var(--sx-num-font, inherit); overflow-wrap: normal; white-space: nowrap; }
+  /* A Pill is nowrap by design, which in a 130 px value column meant a long
+     state ran out of the card. Inside a card it may wrap instead of escaping. */
+  .cf dd :global(.pill) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 
   .cmore {
     display: inline-flex;
