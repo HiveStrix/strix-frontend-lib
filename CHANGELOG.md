@@ -4,6 +4,13 @@ Las versiones se instalan por tag (`npm install …#v0.8.0`). Ver el README.
 Los releases `v0.1.0`–`v0.7.2` están en los tags de git; este archivo arranca
 en la 0.8.0.
 
+## v0.15.1 (2026-12-08)
+
+- **Un título sin espacios ya no desborda la cabecera.** El título de `PageHeader` tenía medida (`--sx-ph-measure`) pero no punto de corte: un nombre cargado sin espacios, un correo o un código largo salía de la caja y abría scroll horizontal en toda la página. Ahora parte dentro de la medida (`overflow-wrap: anywhere`).
+- **Las tarjetas de `Table` en móvil le dejan lugar al valor.** La columna de la etiqueta era `auto`: un rótulo largo («Centro de costo») dejaba al valor una franja angosta donde una `Pill` se salía de la tarjeta y una cifra se partía en dos líneas. La etiqueta ahora llega como mucho al 45 % y envuelve en sus espacios, una celda `numeric` no se parte nunca, y una `Pill` dentro de la tarjeta envuelve en vez de salirse (medido a 375 px con un estado largo: se salía 100 px, ahora queda adentro).
+
+Salen del estudio UX de los módulos HCM (2026-12-08).
+
 ## v0.15.0 (2026-11-25)
 
 - **Un formulario no se cierra por un clic afuera.** `Dialog` y `Sheet` ya no se cierran al hacer clic en el velo: un clic perdido tiraba lo que la persona había escrito. Se sale con la ✕, con Escape o con los botones del pie, que son gestos deliberados. **Cambio de comportamiento por defecto**: quien tenga un diálogo o un cajón sin nada que perder (un detalle de sólo lectura) lo pide con `scrimDismiss`, y aun así hace falta un clic real sobre el velo. `Confirm`, `Menu`, `Select`, `Combobox` y los popovers no cambian.

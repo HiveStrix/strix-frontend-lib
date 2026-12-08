@@ -293,6 +293,10 @@
        el contenedor del encabezado, y lo demás no cambia. */
     max-width: var(--sx-ph-measure, 26ch);
     text-wrap: balance;
+    /* Un nombre sin espacios (un correo, un código, un nombre cargado sin
+       separar) parte dentro de la medida en vez de desbordar la cabecera y
+       abrir scroll horizontal en toda la página. */
+    overflow-wrap: anywhere;
   }
 
   .sub {
