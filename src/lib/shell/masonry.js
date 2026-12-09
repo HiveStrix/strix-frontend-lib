@@ -22,7 +22,7 @@
  * obligado a reescribir cada grilla con otro vocabulario y a arriesgar la
  * fidelidad visual de cada pantalla; esto es un atributo.
  *
- * LA MECÁNICA: filas de 1 px. La grilla pasa a tener `grid-auto-rows: 1px` y
+ * LA MECÁNICA: filas diminutas (¼ px). La grilla pasa a tener `grid-auto-rows` de ¼ px y
  * `row-gap: 0`, y cada hijo ocupa tantas filas como su alto más el gap vertical
  * que la grilla tenía. El colocado automático de Grid (no `dense`) pone cada
  * hijo en el hueco libre más alto, de izquierda a derecha y en el orden del
@@ -33,7 +33,12 @@
  * no empuje lo que sigue un gap de más, su margen inferior se descuenta en lo
  * mismo. (La caja de la grilla sí mide un gap más; como las grillas de
  * tarjetas son transparentes, no se ve.) Cada tarjeta redondea su alto hacia
- * arriba al píxel: el gap puede salir hasta 1 px más ancho, nunca más angosto.
+ * arriba a un cuarto de píxel: el gap puede salir hasta 0.25 px más ancho,
+ * nunca más angosto.
+ *
+ * Un panel puede cambiar de columna, no sólo subir: va a la columna con más
+ * lugar arriba, que es lo que cierra el hueco. El orden de lectura de arriba
+ * abajo se conserva.
  *
  * Los hijos se miden con `align-self: start` (si no, cada uno se estiraría al
  * alto de las filas que ocupa y la medida se volvería circular). Un
@@ -109,6 +114,13 @@ export function masonry(node, options = {}) {
       if (active) { active = false; restore(); }
       return;
     }
+    // Con una sola columna no hay huecos que cerrar: la grilla queda tal cual
+    // la escribió el core, sin redondeos que la corran ni un cuarto de píxel.
+    const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (cols < 2) {
+      if (active) { active = false; restore(); }
+      return;
+    }
     const gap = parseFloat(cs.rowGap) || 0;
     const mb = parseFloat(cs.marginBlockEnd) || 0;
 
@@ -137,10 +149,11 @@ export function masonry(node, options = {}) {
       sizes.push([k, h]);
       total += h;
     }
-    // Firefox corta la grilla en 10 000 filas. Filas de 1 px alcanzan para
-    // cualquier pantalla normal; si la suma de alturas se acerca al tope, la
+    // Filas de un cuarto de píxel: cada panel redondea su alto hacia arriba a
+    // ese paso, así que el gap sale a lo sumo 0.25 px más ancho. Firefox corta
+    // la grilla en 10 000 filas: si la suma de alturas se acerca al tope, la
     // fila se agranda lo justo (y el redondeo crece con ella).
-    const unit = Math.max(1, Math.ceil(total / 9000));
+    const unit = Math.max(0.25, total / 9000);
     node.style.gridAutoRows = `${unit}px`;
     // Se escribe todo después de leer todo: una sola pasada de layout.
     for (const [k, h] of sizes) {
