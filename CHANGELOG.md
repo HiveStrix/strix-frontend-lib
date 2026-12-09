@@ -4,6 +4,12 @@ Las versiones se instalan por tag (`npm install …#v0.8.0`). Ver el README.
 Los releases `v0.1.0`–`v0.7.2` están en los tags de git; este archivo arranca
 en la 0.8.0.
 
+## v0.16.0 (2026-12-08)
+
+- **Las grillas de paneles ya no dejan huecos.** Acción nueva `masonry` (`@strix/frontend-lib/shell` y la raíz): `<div class="grid" use:masonry>`. CSS Grid acomoda por filas, así que un panel corto al lado de uno largo dejaba lienzo vacío debajo y el siguiente no subía a ocuparlo. Con la acción, cada panel arranca un gap debajo del de arriba en su columna. Se pone sobre la grilla que el core ya tiene: columnas, anchos, breakpoints, gap y estilo no cambian — sólo la altura en la que arranca cada panel. El orden del DOM (teclado, lector de pantalla) no se toca. Mecánica: filas de 1 px y cada hijo abarca su alto más el gap; un ResizeObserver y un MutationObserver la mantienen al día. Con una sola columna el resultado es idéntico al de antes.
+- **Contrato, cláusula 3**: distingue la grilla de tiles que se comparan (comparten alto, como antes) de la grilla de paneles independientes (sin huecos, `use:masonry`).
+- Catálogo: Superficies → masonry, la misma grilla con y sin la acción.
+
 ## v0.15.0 (2026-11-25)
 
 - **Un formulario no se cierra por un clic afuera.** `Dialog` y `Sheet` ya no se cierran al hacer clic en el velo: un clic perdido tiraba lo que la persona había escrito. Se sale con la ✕, con Escape o con los botones del pie, que son gestos deliberados. **Cambio de comportamiento por defecto**: quien tenga un diálogo o un cajón sin nada que perder (un detalle de sólo lectura) lo pide con `scrimDismiss`, y aun así hace falta un clic real sobre el velo. `Confirm`, `Menu`, `Select`, `Combobox` y los popovers no cambian.
