@@ -4,6 +4,13 @@ Las versiones se instalan por tag (`npm install …#v0.8.0`). Ver el README.
 Los releases `v0.1.0`–`v0.7.2` están en los tags de git; este archivo arranca
 en la 0.8.0.
 
+## v0.17.0 (2026-12-08)
+
+- **`NumberInput` lee el punto como se escribe en Costa Rica.** Tomaba el punto siempre como decimal: «50.000» viajaba como `50.000` (cincuenta) y «1.500.000,50» como `1.50000050`. **Cambio de comportamiento**: con coma, la coma es el decimal y los puntos son miles; dos o más puntos en grupos de tres («1.500.000») son miles; un punto seguido de exactamente tres dígitos es miles con `currency` («50.000» → `50000`) y, sin `currency`, queda como decimal con un aviso que dice cómo se leyó («Se lee como 1,055…»). El punto del teclado numérico sigue siendo decimal («450000.00», «0.055»). Lo que no tiene lectura segura —«350,000.00», «1.2.3»— marca error al salir del campo y `value` queda vacío: no viaja una cifra adivinada.
+- Al enfocar, la caja muestra el valor con coma decimal («1500000,50») en vez del canónico con punto. `value` no cambia de forma: sigue siendo el texto canónico, y el que llega del servidor no se reinterpreta.
+- El aviso propio convive con el `warning` del consumidor (van los dos); un `error` del consumidor sigue ganando.
+- La lectura vive en `src/lib/form/number.js` y tiene pruebas (`pnpm test`, `node --test` sin dependencias); el CI las corre.
+
 ## v0.16.0 (2026-12-08)
 
 - **Las grillas de paneles ya no dejan huecos.** Acción nueva `masonry` (`@strix/frontend-lib/shell` y la raíz): `<div class="grid" use:masonry>`. CSS Grid acomoda por filas, así que un panel corto al lado de uno largo dejaba lienzo vacío debajo y el siguiente no subía a ocuparlo. Con la acción, cada panel arranca un gap debajo del de arriba en su columna. Se pone sobre la grilla que el core ya tiene: columnas, anchos, breakpoints, gap y estilo no cambian — sólo la altura en la que arranca cada panel. El orden del DOM (teclado, lector de pantalla) no se toca. Mecánica: filas de ¼ px y cada hijo abarca su alto más el gap (el gap puede salir hasta 0.25 px más ancho); un ResizeObserver y un MutationObserver la mantienen al día. Un panel puede cambiar de columna además de subir: va a la columna con más lugar, que es lo que cierra el hueco. Con una sola columna (el teléfono) la acción se aparta y la grilla queda exactamente como la escribió el core.

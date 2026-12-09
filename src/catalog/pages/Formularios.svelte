@@ -141,6 +141,7 @@
   let busqueda = 'batidora';
   let km = '12400';
   let costo = '1250000';
+  let factor = '1.055';
   let cantidad = '2';
   let nota = 'Se cambió el retén del cilindro y se purgó el sistema. La manguera de retorno está reseca';
   // Tres árboles: el que no existe, el que alguien configuró, y el que ya no
@@ -893,9 +894,10 @@
           Tres cuidados que ya costaron caro en algún lado: el dinero es una <b>cadena</b>
           canónica —«1250000.5»— porque del otro lado es <span class="sx-id">NUMERIC</span> y un
           flotante es un error de redondeo esperando una factura; la caja <b>reagrupa al salir</b>,
-          nunca mientras se escribe, porque reagrupar bajo el cursor lo salta; y los separadores se
-          <b>leen del formateador es-CR</b> de la plataforma, que agrupa con un espacio fino que
-          nadie puede teclear.
+          nunca mientras se escribe, porque reagrupar bajo el cursor lo salta; y el punto se
+          <b>lee como se escribe acá</b>: «1.500.000,50» es millón y medio, y «50.000» en colones
+          es cincuenta mil. Donde un punto puede ser miles o decimal («1.055» en una tasa) el campo
+          dice cómo lo leyó, y lo que no tiene lectura segura («350,000.00») no viaja.
         </p>
 
         <div class="two">
@@ -919,7 +921,8 @@
 
         <div class="demo grid2">
           <NumberInput label="Lectura del odómetro" bind:value={km} unit="km" stepper step={100} min="0" hint="La que marca ahora mismo, no la del último servicio." />
-          <NumberInput label="Costo de repuestos" bind:value={costo} currency hint="Sale de la caja formateado. Al entrar, se vuelve editable." />
+          <NumberInput label="Costo de repuestos" bind:value={costo} currency hint="Sale de la caja formateado. Al entrar, se vuelve editable. Probá «50.000» y «1.500.000,50»." />
+          <NumberInput label="Factor de ajuste" bind:value={factor} hint="Sin unidad de dinero, «1.055» es ambiguo: el campo avisa cómo lo leyó." />
           <NumberInput label="Cantidad" bind:value={cantidad} unit="un" stepper step={1} min="0" max="99" align="right" hint="Alineado a la derecha: va en una columna con otras cifras." />
           <NumberInput label="Horas de paro" value="0" unit="h" disabled hint="Desactivado: la orden todavía no se cerró." />
           <NumberInput
