@@ -72,3 +72,7 @@ export {
   Stat, StatStrip, Bar, Threshold, StackedBar, Sparkline, LineChart,
   fmtNum, fmtShare, isBlank, numOf
 } from './metric/index.js';
+
+// ── http y format · lo que todos los api.js y todas las fechas necesitan ──
+export { readJson, UnexpectedResponseError, UNEXPECTED_RESPONSE_MESSAGE } from './http.js';
+export { formatDate, formatDateTime, formatInstantDate, instantToLocalISODate } from './format.js';

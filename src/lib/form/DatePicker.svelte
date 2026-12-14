@@ -82,9 +82,15 @@
   export let origin = '';
   export let originValue = '';
   export let changed = false;
+  /** `true` mientras lo escrito no es una fecha válida o queda fuera de
+   *  `min`/`max`. Sólo lectura: `bind:invalid` para que el formulario no se
+   *  envíe con el campo marcado (el `value` sigue siendo el último confirmado,
+   *  así que sin esto el formulario no tiene cómo enterarse). */
+  export let invalid = false;
 
   const DATE_FMT = new Intl.DateTimeFormat('es-CR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const fmt = (d) => DATE_FMT.format(d);
+  const fmtISO = (iso) => { const d = parseLocalDate(iso); return d ? fmt(d) : iso; };
   const TYPED_RE = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/;
 
   /**
@@ -112,6 +118,7 @@
   let open = false;
   let dropUp = false;
   let parseError = '';
+  let parseFix = ''; // el «cómo se arregla» que acompaña a parseError
 
   export const focus = () => el?.focus();
 
@@ -134,7 +141,19 @@
     const iso = parseTyped(trimmed);
     if (!iso) {
       parseError = 'Escribí la fecha como DD/MM/AAAA.';
+      parseFix = 'Por ejemplo: 05/08/2026.';
       return; // se queda editando: tocar el valor confirmado borraría el error
+    }
+    // El calendario ya no deja elegir fuera de `min`/`max`; escrito a mano, sí.
+    if (min && iso < min) {
+      parseError = `La fecha no puede ser anterior al ${fmtISO(min)}.`;
+      parseFix = '';
+      return;
+    }
+    if (max && iso > max) {
+      parseError = `La fecha no puede ser posterior al ${fmtISO(max)}.`;
+      parseFix = '';
+      return;
     }
     parseError = '';
     touched = false;
@@ -212,8 +231,9 @@
     closeCal();
   }
 
+  $: invalid = !!parseError;
   $: shownError = parseError || error;
-  $: shownFix = parseError ? 'Por ejemplo: 05/08/2026.' : fix;
+  $: shownFix = parseError ? parseFix : fix;
 </script>
 
 <Field
