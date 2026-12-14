@@ -34,6 +34,7 @@
   // honestly — that is ChoiceCards, which is this control with room to argue.
   // And never for an on/off: a group of one radio cannot be un-chosen.
   import { createEventDispatcher } from 'svelte';
+  import InfoDot from '../shell/InfoDot.svelte';
 
   /** The group's current value. Two-way: `bind:group`. */
   export let group = undefined;
@@ -42,6 +43,9 @@
   export let name = undefined;
   export let label = '';
   export let hint = '';
+  /** Colapsa `hint` en un ⓘ junto a la etiqueta (tooltip) en vez de una línea
+   *  bajo ella. Como en `Field`: sólo con una etiqueta a la vista. */
+  export let hintDot = false;
   export let disabled = false;
   /**
    * Draws the ring. Deliberately NOT `aria-invalid` on the input: a single radio
@@ -56,6 +60,8 @@
 
   $: rid = id || `sxrd${n}`;
   $: hintId = `${rid}-h`;
+  $: dot = !!(hint && hintDot && label);
+  $: inlineHint = !!(hint && !dot);
   $: checked = group === value;
 
   function onChange() {
@@ -64,6 +70,9 @@
   }
 </script>
 
+<!-- Con `hintDot` el ⓘ va FUERA del <label>, como en Field: adentro, tocarlo
+     marcaría la opción. Sin punto el envoltorio no existe para el layout. -->
+<span class="wrap" class:has-dot={dot}>
 <label class="rd" class:disabled class:invalid>
   <input
     type="radio"
@@ -72,7 +81,7 @@
     {value}
     {disabled}
     {checked}
-    aria-describedby={hint ? hintId : undefined}
+    aria-describedby={inlineHint ? hintId : undefined}
     on:change={onChange}
     on:focus
     on:blur
@@ -82,9 +91,11 @@
 
   <span class="say">
     <span class="lb">{label}<slot /></span>
-    {#if hint}<span class="hint" id={hintId}>{hint}</span>{/if}
+    {#if inlineHint}<span class="hint" id={hintId}>{hint}</span>{/if}
   </span>
 </label>
+{#if dot}<span class="dotcell"><InfoDot text={hint} label={`Más información: ${label}`} /></span>{/if}
+</span>
 
 <style>
   .rd {
@@ -157,9 +168,16 @@
   .lb { font-size: var(--sx-t-sm); color: var(--sx-ink); line-height: 1.45; }
   .rd.disabled .lb { color: var(--sx-ink-3); }
   .hint { font-size: var(--sx-t-xs); color: var(--sx-ink-3); line-height: 1.5; max-width: 60ch; }
+  .wrap { display: contents; }
+  .wrap.has-dot { display: flex; align-items: flex-start; gap: var(--sx-s-2); min-width: 0; }
+  /* Centrado en la primera línea de la etiqueta: el mismo padding de arriba que
+     .rd y el alto de una línea de .lb. */
+  .dotcell { display: inline-flex; align-items: center; flex: none; margin-top: var(--sx-s-1); height: calc(var(--sx-t-sm) * 1.45); }
 
   @media (pointer: coarse) {
     .rd { min-height: var(--sx-touch); align-items: center; padding: var(--sx-s-2) 0; }
+    .wrap.has-dot { align-items: center; }
+    .dotcell { margin-top: 0; height: auto; }
     .dot { width: 22px; height: 22px; margin-top: 0; }
     .dot::after { inset: 5px; }
     .lb { font-size: var(--sx-t-md); }

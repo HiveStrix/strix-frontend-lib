@@ -21,13 +21,14 @@
   //     start over. While the field has focus it holds exactly what was typed.
   //   • THE FIGURES ARE TABULAR. Two totals in a column that do not line up are
   //     two totals nobody compares.
-  //   • THE STEPPERS ARE NOT IN THE TAB ORDER. They are `aria-hidden` pointer
-  //     targets; the keyboard path is ↑ ↓ (and Re Pág / Av Pág for ten) on the
-  //     field itself, which is what a spinbutton is supposed to answer to.
+  //   • THE BOX IS CLEAN: NO STEPPERS, NO ↑ ↓, NO WHEEL. A figure changes only
+  //     because someone typed it. The ± buttons and the arrow keys moved it by a
+  //     step without anyone reading it — a scroll or a stray key turned 250 into
+  //     249 on its way to the next field. `stepper` is still accepted so no
+  //     caller breaks, and it does nothing (v0.18.0).
   //
-  //   <NumberInput label="Lectura del odómetro" bind:value={km} unit="km"
-  //                stepper step={100} min="0"
-  //                hint="La que marca ahora mismo, no la del último servicio." />
+  //   <NumberInput label="Lectura del odómetro" bind:value={km} unit="km" min="0"
+  //                hint="La que marca ahora mismo, no la del último servicio." hintDot />
   //
   //   <NumberInput label="Costo de repuestos" bind:value={rep} currency
   //                warning={over ? 'Supera el presupuesto del plan.' : ''}
@@ -51,8 +52,9 @@
   export let decimals = null;
   export let min = null;
   export let max = null;
+  /** Retirado en v0.18.0: se acepta y no hace nada (el campo no suma ni resta). */
   export let step = 1;
-  /** Pointer targets for ± step. The keyboard already has ↑ ↓ without them. */
+  /** Retirado en v0.18.0: se acepta y no hace nada. Ver «THE BOX IS CLEAN». */
   export let stepper = false;
   /** Right-align when the field sits in a column of other figures. */
   export let align = 'left';
@@ -171,36 +173,12 @@
   $: shownWarning = [ownWarning, warning].filter(Boolean).join(' ');
   $: shownFix = !error && ownError ? 'Escribila con coma para los decimales, como 1500000,50.' : fix;
 
-  $: numeric = (() => {
-    const n = Number(value);
-    return value === '' || !Number.isFinite(n) ? null : n;
-  })();
-
-  function bump(dir, mult = 1) {
-    if (disabled || readonly) return;
-    const s = Number(step) || 1;
-    let n = (numeric ?? 0) + dir * s * mult;
-    if (min !== null && min !== '' && n < Number(min)) n = Number(min);
-    if (max !== null && max !== '' && n > Number(max)) n = Number(max);
-    // Kill the float tail that 0.1 + 0.2 leaves behind.
-    const dp = places ?? (String(s).split('.')[1]?.length ?? 0);
-    value = dp ? n.toFixed(dp) : String(n);
-    shown = focused ? editable(value) : grouped(value);
-    dispatch('change', value);
-  }
-
-  function onKey(e) {
-    if (!stepper || disabled || readonly) return;
-    if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1); }
-    else if (e.key === 'PageUp') { e.preventDefault(); bump(1, 10); }
-    else if (e.key === 'PageDown') { e.preventDefault(); bump(-1, 10); }
-  }
+  // `stepper` and `step` are read here only so a legacy caller that still
+  // passes them does not trip the unused-prop check: they change nothing.
+  $: void stepper, void step;
 
   $: unitText = currency ? 'colones' : unit;
   $: fieldId = id || undefined;
-  $: atMin = min !== null && min !== '' && numeric !== null && numeric <= Number(min);
-  $: atMax = max !== null && max !== '' && numeric !== null && numeric >= Number(max);
 </script>
 
 <Field
@@ -229,39 +207,17 @@
     class:right={align === 'right'}
     autocomplete="off"
     required={required || undefined}
-    role={stepper ? 'spinbutton' : undefined}
-    aria-valuenow={stepper && numeric !== null ? numeric : undefined}
-    aria-valuemin={stepper && min !== null && min !== '' ? Number(min) : undefined}
-    aria-valuemax={stepper && max !== null && max !== '' ? Number(max) : undefined}
-    aria-valuetext={stepper && numeric !== null && unitText ? `${grouped(value)} ${unitText}` : undefined}
     aria-describedby={[describedBy, unitText ? `${fid}-u` : ''].filter(Boolean).join(' ') || undefined}
     aria-invalid={invalid || undefined}
     on:input={onInput}
     on:input
     on:focus={onFocus}
     on:blur={onBlur}
-    on:keydown={onKey}
     on:keydown
   />
 
   {#if unit && !currency}<span class="affix unit" aria-hidden="true">{unit}</span>{/if}
   {#if unitText}<span class="sr" id={`${fid}-u`}>{unitText}</span>{/if}
-
-  {#if stepper}
-    <!-- Pointer-only on purpose: ↑ ↓ already do this from the field, so adding
-         the buttons to the tab order would put two extra stops between every
-         pair of fields in a form that is mostly numbers. -->
-    <span class="steps" aria-hidden="true">
-      <button type="button" tabindex="-1" title={`Sumar ${step}${unit ? ` ${unit}` : ''}`}
-        disabled={disabled || readonly || atMax} on:click={() => bump(1)}>
-        <svg viewBox="0 0 12 12"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <button type="button" tabindex="-1" title={`Restar ${step}${unit ? ` ${unit}` : ''}`}
-        disabled={disabled || readonly || atMin} on:click={() => bump(-1)}>
-        <svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-    </span>
-  {/if}
 
   <slot name="trail" />
   <slot name="action" slot="action" />
@@ -280,40 +236,6 @@
   .cur { font-size: var(--sx-t-md); font-variant-numeric: tabular-nums; }
   .unit { font-size: var(--sx-t-xs); }
 
-  .steps {
-    display: flex; flex-direction: column; flex: none; align-self: center;
-    margin: calc(var(--sx-s-1) * -1) calc(var(--sx-s-2) * -1) calc(var(--sx-s-1) * -1) 0;
-  }
-  .steps button {
-    display: flex; align-items: center; justify-content: center;
-    width: var(--sx-s-6); height: var(--sx-s-4);
-    padding: 0; border: 0; background: none; cursor: pointer;
-    color: var(--sx-ink-3); border-radius: var(--sx-r-1);
-    transition: background var(--sx-fast) var(--sx-ease), color var(--sx-fast) var(--sx-ease),
-                opacity 180ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
-  }
-  .steps button:hover:not(:disabled) { background: var(--sx-accent-soft); color: var(--sx-ink); }
-  .steps button:disabled { opacity: .35; cursor: not-allowed; }
-  .steps svg {
-    width: 12px; height: 12px;
-    transition: translate 200ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-                scale 380ms var(--sx-ease-spring, cubic-bezier(.34, 1.56, .64, 1));
-  }
-  /* Each arrow leans the way it counts — up for «sumar», down for «restar» —
-     and a press nudges it one step further before it springs back, so a run of
-     clicks reads as the figure being pushed, not a button being hit. */
-  @media (hover: hover) {
-    .steps button:first-child:hover:not(:disabled) svg { translate: 0 -1px; }
-    .steps button:last-child:hover:not(:disabled) svg { translate: 0 1px; }
-  }
-  .steps button:active:not(:disabled) svg {
-    scale: .8;
-    transition: translate 90ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1)),
-                scale 90ms var(--sx-ease-out, cubic-bezier(.16, 1, .3, 1));
-  }
-  .steps button:first-child:active:not(:disabled) svg { translate: 0 -2px; }
-  .steps button:last-child:active:not(:disabled) svg { translate: 0 2px; }
-
   .sr {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
@@ -321,17 +243,5 @@
 
   @media (pointer: coarse) {
     .cur { font-size: 16px; }
-    /* Two 22px halves of a 44px control: the pair is the touch target, and a
-       thumb that misses up still lands on down rather than on nothing. */
-    .steps button { width: var(--sx-touch); height: calc(var(--sx-touch) / 2); }
-    .steps { margin-right: calc(var(--sx-s-3) * -1); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .steps button, .steps svg, .steps button:active:not(:disabled) svg { transition: none; }
-    .steps button:first-child:hover:not(:disabled) svg,
-    .steps button:last-child:hover:not(:disabled) svg,
-    .steps button:first-child:active:not(:disabled) svg,
-    .steps button:last-child:active:not(:disabled) svg { translate: none; scale: none; }
   }
 </style>

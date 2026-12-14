@@ -31,6 +31,7 @@
   // required consent that blocks a submit, a checkbox is right, but the error
   // belongs on the form's own message, not floating beside the box.
   import { createEventDispatcher } from 'svelte';
+  import InfoDot from '../shell/InfoDot.svelte';
 
   export let checked = false;
   /** Neither on nor off: some of the things underneath are ticked. */
@@ -40,6 +41,9 @@
   export let labelHidden = false;
   /** What ticking it will actually cause. One line, under the label. */
   export let hint = '';
+  /** Colapsa `hint` en un ⓘ junto a la etiqueta (tooltip) en vez de una línea
+   *  bajo ella. Como en `Field`: sólo con una etiqueta a la vista. */
+  export let hintDot = false;
   export let value = undefined;
   export let name = undefined;
   export let disabled = false;
@@ -53,6 +57,8 @@
 
   $: cid = id || `sxcx${n}`;
   $: hintId = `${cid}-h`;
+  $: dot = !!(hint && hintDot && label && !labelHidden);
+  $: inlineHint = !!(hint && !dot);
 
   let el;
   // The third state exists only as a DOM property — there is no attribute for
@@ -65,6 +71,9 @@
   }
 </script>
 
+<!-- Con `hintDot` el ⓘ va FUERA del <label>, como en Field: adentro, tocarlo
+     marcaría la casilla. Sin punto el envoltorio no existe para el layout. -->
+<span class="wrap" class:has-dot={dot}>
 <label class="cb" class:disabled class:invalid>
   <input
     bind:this={el}
@@ -75,7 +84,7 @@
     {disabled}
     {checked}
     required={required || undefined}
-    aria-describedby={hint ? hintId : undefined}
+    aria-describedby={inlineHint ? hintId : undefined}
     aria-invalid={invalid || undefined}
     on:change={onChange}
     on:focus
@@ -95,9 +104,11 @@
 
   <span class="say">
     <span class="lb" class:sr={labelHidden}>{label}<slot /></span>
-    {#if hint}<span class="hint" id={hintId}>{hint}</span>{/if}
+    {#if inlineHint}<span class="hint" id={hintId}>{hint}</span>{/if}
   </span>
 </label>
+{#if dot}<span class="dotcell"><InfoDot text={hint} label={`Más información: ${label}`} /></span>{/if}
+</span>
 
 <style>
   .cb {
@@ -204,11 +215,18 @@
   .lb { font-size: var(--sx-t-sm); color: var(--sx-ink); line-height: 1.45; }
   .cb.disabled .lb { color: var(--sx-ink-3); }
   .hint { font-size: var(--sx-t-xs); color: var(--sx-ink-3); line-height: 1.5; max-width: 60ch; }
+  .wrap { display: contents; }
+  .wrap.has-dot { display: flex; align-items: flex-start; gap: var(--sx-s-2); min-width: 0; }
+  /* Centrado en la primera línea de la etiqueta: el mismo padding de arriba que
+     .cb y el alto de una línea de .lb. */
+  .dotcell { display: inline-flex; align-items: center; flex: none; margin-top: var(--sx-s-1); height: calc(var(--sx-t-sm) * 1.45); }
 
   /* The target is the whole row, not the 19px square: a thumb in a yard does not
      hit a 19px square, and the label is already part of the control. */
   @media (pointer: coarse) {
     .cb { min-height: var(--sx-touch); align-items: center; padding: var(--sx-s-2) 0; }
+    .wrap.has-dot { align-items: center; }
+    .dotcell { margin-top: 0; height: auto; }
     .box { width: 22px; height: 22px; margin-top: 0; }
     .box svg { width: 14px; height: 14px; }
     .lb { font-size: var(--sx-t-md); }

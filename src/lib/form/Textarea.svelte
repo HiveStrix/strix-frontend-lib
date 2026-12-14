@@ -60,6 +60,9 @@
 
   export let labelHidden = false;
   export let hint = '';
+  /** Colapsa `hint` en un ⓘ junto a la etiqueta (tooltip) en vez de un párrafo
+   *  bajo el campo. Se reenvía tal cual a `Field`. */
+  export let hintDot = false;
   export let error = '';
   export let fix = '';
   export let warning = '';
@@ -113,7 +116,7 @@
 </script>
 
 <Field
-  {label} {labelHidden} {hint} {error} {fix} {warning} {required} {optional} {disabled} {readonly} {dense}
+  {label} {labelHidden} {hint} {hintDot} {error} {fix} {warning} {required} {optional} {disabled} {readonly} {dense}
   {id} {origin} {originValue} {changed}
   on:revert
   let:id={fid}

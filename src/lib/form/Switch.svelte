@@ -31,11 +31,15 @@
   // filtering a list — that is a Pill in pressed state, which lives beside the
   // list it filters.
   import { createEventDispatcher } from 'svelte';
+  import InfoDot from '../shell/InfoDot.svelte';
   import { backOut } from 'svelte/easing';
 
   export let checked = false;
   export let label = '';
   export let hint = '';
+  /** Colapsa `hint` en un ⓘ junto a la etiqueta (tooltip) en vez de una línea
+   *  bajo ella. Como en `Field`: sólo con una etiqueta a la vista. */
+  export let hintDot = false;
   export let disabled = false;
   /** A request is in flight. The control waits instead of lying. */
   export let busy = false;
@@ -49,6 +53,8 @@
   $: sid = id || `sxsw${n}`;
   $: labelId = `${sid}-l`;
   $: hintId = `${sid}-h`;
+  $: dot = !!(hint && hintDot && label);
+  $: inlineHint = !!(hint && !dot);
   $: locked = disabled || busy;
 
   // Script transitions do not hear the stylesheet's reduced-motion block.
@@ -86,8 +92,15 @@
        viviendo solo en el botón, así que no hay segundo tab stop. -->
   <!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
   <div class="say" on:click={toggle}>
-    <span class="lb" id={labelId}>{label}<slot /></span>
-    {#if hint}<span class="hint" id={hintId}>{hint}</span>{/if}
+    <span class="lbrow">
+      <span class="lb" id={labelId}>{label}<slot /></span>
+      {#if dot}
+        <!-- El ⓘ no prende el interruptor: el clic se queda en él. -->
+        <!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
+        <span class="dotcell" on:click|stopPropagation><InfoDot text={hint} label={`Más información: ${label}`} /></span>
+      {/if}
+    </span>
+    {#if inlineHint}<span class="hint" id={hintId}>{hint}</span>{/if}
   </div>
 
   <div class="ctl">
@@ -100,7 +113,7 @@
       role="switch"
       aria-checked={checked}
       aria-labelledby={labelId}
-      aria-describedby={hint ? hintId : undefined}
+      aria-describedby={inlineHint ? hintId : undefined}
       aria-busy={busy || undefined}
       disabled={locked}
       class="track"
@@ -130,6 +143,8 @@
   .say { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
   .sw.disabled .say { cursor: not-allowed; }
   .lb { font-size: var(--sx-t-sm); color: var(--sx-ink); line-height: 1.45; }
+  .lbrow { display: flex; align-items: center; gap: var(--sx-s-2); min-width: 0; }
+  .dotcell { display: inline-flex; flex: none; cursor: auto; }
   .hint { font-size: var(--sx-t-xs); color: var(--sx-ink-3); line-height: 1.5; max-width: 60ch; }
   .sw.disabled .lb { color: var(--sx-ink-3); }
 
