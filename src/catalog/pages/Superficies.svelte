@@ -9,13 +9,13 @@
   // Es más corta que Formularios o Tablas a propósito, y eso también es honesto:
   // documenta cada componente en su forma principal y en el estado que lo rompe,
   // no en las quince combinaciones. Lo que falta está anotado en el README.
-  import { Hero, Card, Panel, Well, Stack, Row, Divider, Toolbar, Sheet, Tooltip, InfoDot, Glyph, GLYPHS, IconWell } from '../../lib/shell/index.js';
+  import { Hero, Card, Panel, Well, Stack, Row, Divider, Toolbar, Sheet, Tooltip, InfoDot, Glyph, GLYPHS, IconWell, masonry } from '../../lib/shell/index.js';
   import { Stat, StatStrip } from '../../lib/metric/index.js';
   import Pill from '../../lib/Pill.svelte';
   import Button from '../../lib/action/Button.svelte';
 
   const TOC = [
-    ['hero', 'Hero'], ['card', 'Card'], ['panel', 'Panel'], ['well', 'Well'], ['aire', 'Stack · Row'],
+    ['hero', 'Hero'], ['card', 'Card'], ['panel', 'Panel'], ['well', 'Well'], ['aire', 'Stack · Row'], ['masonry', 'masonry'],
     ['divider', 'Divider'], ['toolbar', 'Toolbar'], ['sheet', 'Sheet'],
     ['tooltip', 'Tooltip'], ['infodot', 'InfoDot'], ['glyph', 'Glyph'], ['iconwell', 'IconWell']
   ];
@@ -23,6 +23,8 @@
   let sheet = false;
   let sheetLeft = false;
   let selected = 'BAT014';
+  // Alturas desparejas a propósito: es la forma de la pantalla que se rompía.
+  const MPANELS = [72, 132, 56, 88, 104, 64];
 </script>
 
 <div class="page">
@@ -550,6 +552,42 @@
         </p>
       </section>
 
+      <!-- ═══ MASONRY ════════════════════════════════════════════════════ -->
+      <section id="masonry">
+        <h2>masonry</h2>
+        <p class="why">
+          Una grilla de paneles independientes no deja huecos. CSS Grid acomoda por filas: la
+          segunda fila arranca debajo del panel más alto de la primera, y el corto deja lienzo
+          vacío debajo. <span class="sx-id">use:masonry</span> se pone sobre la grilla que ya
+          existe: columnas, anchos, gap y estilo siguen siendo tuyos; sólo cambia en qué altura
+          arranca cada panel.
+        </p>
+
+        <div class="demo grid2">
+          <div class="mini">
+            <p class="sx-cap">Grid a secas</p>
+            <div class="mgrid" data-testid="m-before">
+              {#each MPANELS as h, i (i)}
+                <div class="mcard" style="height:{h}px">{i + 1}</div>
+              {/each}
+            </div>
+          </div>
+          <div class="mini">
+            <p class="sx-cap">La misma grilla con use:masonry</p>
+            <div class="mgrid" use:masonry data-testid="m-after">
+              {#each MPANELS as h, i (i)}
+                <div class="mcard" style="height:{h}px">{i + 1}</div>
+              {/each}
+            </div>
+          </div>
+        </div>
+
+        <p class="note">
+          Para paneles de contenido distinto. Una fila de cifras que se comparan (KPIs, tiles del
+          mismo tipo) sigue compartiendo alto: cláusula 3 del contrato.
+        </p>
+      </section>
+
       <!-- ═══ DIVIDER ════════════════════════════════════════════════════ -->
       <section id="divider">
         <h2>Divider</h2>
@@ -978,5 +1016,13 @@
     h1 { font-size: var(--sx-t-2xl); }
     .stand { font-size: var(--sx-t-md); }
     .rail { flex-wrap: wrap; gap: var(--sx-s-4); }
+  }
+  .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sx-s-3); align-items: start; }
+  .mcard {
+    display: grid; place-items: center;
+    border-radius: var(--sx-r-1);
+    background: var(--sx-edge);
+    font: var(--sx-w-semi) var(--sx-t-sm) / 1 var(--sx-font-mono);
+    color: var(--sx-ink-3);
   }
 </style>

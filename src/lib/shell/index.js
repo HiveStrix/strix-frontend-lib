@@ -13,6 +13,7 @@
 //   Well      the recessed band                                — the aside
 //   Stack     vertical gap, and nothing else                   — the air
 //   Row       horizontal gap, wrapping by default              — the air, turned
+//   masonry   a card grid that leaves no holes (use:masonry)   — the air, packed
 //   Divider   the one rule the system allows                   — the sequence
 //   Toolbar   what you are looking at / what you can do        — the bar
 //   Sheet     a side drawer that hands focus back              — the second surface
@@ -37,4 +38,5 @@ export { default as InfoDot } from './InfoDot.svelte';
 export { default as Glyph, GLYPHS, GLYPH_PATHS } from './Glyph.svelte';
 export { default as IconWell } from './IconWell.svelte';
 export { scrollbar } from './scrollbar.js';
+export { masonry } from './masonry.js';
 export { pop, POP_IN_MS, POP_OUT_MS } from './pop.js';

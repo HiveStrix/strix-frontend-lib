@@ -65,6 +65,12 @@ jobs:
       - name: Medir contraste y distinguibilidad
         run: node scripts/contrast.mjs
 
+      # LAS PRUEBAS. Node puro también (`node --test`), sin dependencias: hoy
+      # cubren cómo NumberInput lee una cifra escrita, que es donde «50.000»
+      # terminaba guardado como cincuenta.
+      - name: Correr las pruebas
+        run: node --test "tests/*.test.js"
+
   # QUE LOS COMPONENTES COMPILEN. Los arneses de arriba miden colores, no
   # Svelte: un error de sintaxis o un import roto en cualquiera de los ~60
   # componentes no lo atrapa ninguno de los dos, y en este repo no se descubre

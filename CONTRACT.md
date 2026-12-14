@@ -62,9 +62,16 @@ a sus vecinos a la línea**, o se acorta (ver cláusula 4).
   (`Row align="baseline"` para texto que empieza a distintas alturas,
   `align="center"` para controles). Nada queda «unos px más abajo» por tener una
   palabra más.
-- **En una grilla:** los tiles/tarjetas comparten alto (`align-items: stretch`,
-  el default de una grilla — no lo apagues sin motivo). Una tarjeta más alta no
-  deja a sus vecinas flotando a media altura; todas llegan al mismo fondo.
+- **En una grilla de tiles que se comparan** (KPIs, cifras, opciones del mismo
+  tipo): comparten alto (`align-items: stretch`, el default de una grilla — no
+  lo apagues sin motivo). Una tarjeta más alta no deja a sus vecinas flotando a
+  media altura; todas llegan al mismo fondo.
+- **En una grilla de paneles independientes** (secciones de una ficha, bloques
+  de Ajustes, un resumen): **no quedan huecos.** Cada panel arranca un gap
+  debajo del de arriba en su columna, no debajo del más alto de la fila
+  anterior. Se pide con `use:masonry` sobre la misma grilla — columnas, anchos
+  y gap siguen siendo los del core. Un panel corto al lado de uno largo con
+  lienzo vacío debajo se lee como roto.
 - **Premiá el orden sobre el relleno.** Si dos rótulos van a quedar desparejos
   porque uno tiene una pista más larga, la respuesta no es estirar al corto: es
   acortar al largo (cláusula 4).

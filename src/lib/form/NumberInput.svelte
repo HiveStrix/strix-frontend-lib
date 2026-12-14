@@ -1,28 +1,3 @@
-<script context="module">
-  // Costa Rica groups with a narrow no-break space and separates decimals with a
-  // comma — «₡1 250 000,50». Nobody can type that space, and hard-coding the
-  // pair is how a library ends up wrong in the one country it was built for. So
-  // the separators are READ OFF the platform's own es-CR formatter, once.
-  const PARTS = new Intl.NumberFormat('es-CR').formatToParts(11111.1);
-  const GROUP = PARTS.find((p) => p.type === 'group')?.value ?? '.';
-  const DECIMAL = PARTS.find((p) => p.type === 'decimal')?.value ?? ',';
-
-  /** What goes on the wire: plain digits, a dot, an optional sign. Never grouped. */
-  function canonical(text) {
-    let s = String(text ?? '')
-      .replace(/\s/g, '')            // the group space, and anything pasted with it
-      .split(GROUP).join('')
-      .split(DECIMAL).join('.')
-      .replace(/[^0-9.\-]/g, '');
-    // One sign, at the front; one dot, the first one.
-    const neg = s.startsWith('-');
-    s = s.replace(/-/g, '');
-    const i = s.indexOf('.');
-    if (i !== -1) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '');
-    return (neg ? '-' : '') + s;
-  }
-</script>
-
 <script>
   // NUMBERINPUT — a figure, with the thing it is a figure OF.
   //
@@ -36,6 +11,11 @@
   //     that is what goes on the wire, because money is NUMERIC on the other end
   //     and a float is a rounding error waiting for an invoice. The grouped form
   //     is only ever what the box SHOWS.
+  //   • A DOT IS NOT ALWAYS A DECIMAL. Costa Rica writes «1.500.000,50», and a
+  //     field that takes that dot for the decimal files ₡50.000 as fifty. How
+  //     a typed figure is read — and the one shape it will not guess — is in
+  //     `number.js`. When it could have meant thousands the field says how it
+  //     read it; when there is no safe reading it says so and emits no value.
   //   • THE BOX REFORMATS ON BLUR, NEVER WHILE TYPING. Regrouping under the
   //     caret jumps it, and a person entering ₡1 250 000 on a tablet has to
   //     start over. While the field has focus it holds exactly what was typed.
@@ -59,6 +39,7 @@
   // really a choice of three (0 %, 13 %, exento), use Select.
   import Field from './Field.svelte';
   import { createEventDispatcher } from 'svelte';
+  import { read, editable } from './number.js';
 
   /** Canonical text: «1250000.5». Not a number — see the note above. */
   export let value = '';
@@ -106,6 +87,13 @@
   let el;
   let focused = false;
   let shown = '';
+  // What the last keystroke left behind: the text as typed, how sure its
+  // reading is, and the value it produced. A `value` that is not the one typed
+  // here came from outside, and whatever was doubted about the old one is gone.
+  let typed = '';
+  let doubt = '';
+  let own = value;
+  $: if (value !== own) { own = value; doubt = ''; }
   export const focus = () => el?.focus();
 
   // `$:`, not `const`. A legacy reactive statement tracks only the names written
@@ -128,39 +116,60 @@
    * libre) y cualquier número mayor que cero aceptan decimales, y el teclado
    * tiene que traerlos. */
   $: onlyIntegers = places === 0;
-  $: grouped = (v) => {
-    const s = canonical(v);
+  // `value` is canonical already, so it is formatted as it stands. Running it
+  // through `read` would be reading the server's «125.500» as thousands.
+  const format = (v, min, max) => {
+    const s = String(v ?? '');
     if (s === '' || s === '-' || s === '.') return s;
     const n = Number(s);
     if (!Number.isFinite(n)) return s;
     return new Intl.NumberFormat('es-CR', {
-      minimumFractionDigits: places ?? 0,
-      maximumFractionDigits: places ?? 20
+      minimumFractionDigits: min,
+      maximumFractionDigits: max
     }).format(n);
   };
+  $: grouped = (v) => format(v, places ?? 0, places ?? 20);
+
+  // A text with no safe reading stays in the box as it was typed: the value is
+  // empty, and blanking the box too would leave an error with nothing to fix.
+  $: unreadable = doubt === 'invalid';
 
   // Only ever runs while the field is NOT being typed into, so it cannot fight
   // the caret. Blurring flips `focused` and that is what triggers the reformat.
-  $: if (!focused) shown = grouped(value);
+  $: if (!focused) shown = unreadable ? typed : grouped(value);
 
   function onInput(e) {
-    shown = e.currentTarget.value;
-    value = canonical(shown);
+    shown = typed = e.currentTarget.value;
+    const reading = read(shown, { currency });
+    doubt = reading.doubt;
+    value = own = reading.value;
   }
 
   function onFocus(e) {
     focused = true;
-    // The canonical form is what is editable: nobody can type the group space,
-    // and leaving it in means backspacing through characters that do not exist.
-    shown = value;
+    // Nobody can type the group space, and leaving it in means backspacing
+    // through characters that do not exist. The decimal is shown as a comma:
+    // a box that showed «1500000.50» would be teaching the dot as a decimal.
+    shown = unreadable ? typed : editable(value);
     dispatch('focus', e);
   }
 
   function onBlur(e) {
     focused = false;
-    shown = grouped(value);
+    shown = unreadable ? typed : grouped(value);
     dispatch('blur', e);
   }
+
+  // The doubt is said while typing — it does not block, and it is gone with the
+  // next digit. The error waits for the blur: «1.500.000» passes through
+  // «1.500.0» on its way, and that is not a mistake yet.
+  $: ownWarning = doubt === 'ambiguous'
+    ? `Se lee como ${format(value, 0, 20)}. Si son ${format(value.replace('.', ''), 0, 0)}, escribilo sin el punto.`
+    : '';
+  $: ownError = unreadable && !focused ? 'No se puede leer esta cifra.' : '';
+  $: shownError = error || ownError;
+  $: shownWarning = [ownWarning, warning].filter(Boolean).join(' ');
+  $: shownFix = !error && ownError ? 'Escribila con coma para los decimales, como 1500000,50.' : fix;
 
   $: numeric = (() => {
     const n = Number(value);
@@ -176,7 +185,7 @@
     // Kill the float tail that 0.1 + 0.2 leaves behind.
     const dp = places ?? (String(s).split('.')[1]?.length ?? 0);
     value = dp ? n.toFixed(dp) : String(n);
-    shown = focused ? value : grouped(value);
+    shown = focused ? editable(value) : grouped(value);
     dispatch('change', value);
   }
 
@@ -195,7 +204,7 @@
 </script>
 
 <Field
-  {label} {labelHidden} {hint} {hintDot} {error} {fix} {warning} {required} {optional} {disabled} {readonly} {dense}
+  {label} {labelHidden} {hint} {hintDot} error={shownError} fix={shownFix} warning={shownWarning} {required} {optional} {disabled} {readonly} {dense}
   id={fieldId} {origin} {originValue} {changed}
   on:revert
   let:id={fid}
