@@ -4,6 +4,21 @@ Las versiones se instalan por tag (`npm install …#v0.8.0`). Ver el README.
 Los releases `v0.1.0`–`v0.7.2` están en los tags de git; este archivo arranca
 en la 0.8.0.
 
+## v0.19.0 (2026-12-14)
+
+- **`readJson(res)` (`@strix/frontend-lib/http`): un 2xx que no es JSON es un error, no un vacío.**
+  - Cada `api.js` hacía `try { return await res.json() } catch { return null }`. Si el servidor respondía con la página de login del proxy, la de mantenimiento o el fallback de una SPA con 200, la pantalla dibujaba su vacío como si fuera cierto («Todavía no hay períodos»).
+  - Ahora 204 o un cuerpo vacío es `null`, el JSON se devuelve parseado y cualquier otra cosa lanza `UnexpectedResponseError` (con `status`). El módulo lo convierte en su `ApiError` y muestra el error con «Reintentar».
+  - Cierra HiveStrix/strix-frontend-lib#29.
+- **Fechas con hora en la hora de quien mira (`@strix/frontend-lib/format`).**
+  - `formatDateTime(ts)` da «dd/mm/aaaa HH:MM» y `formatInstantDate(ts)` da «dd/mm/aaaa». Los dos pasan el instante RFC 3339 por `new Date()` y lo muestran en hora local.
+  - Cortar el instante con `slice(0, 10)` daba el día en UTC: lo ocurrido desde las 18:00 de Costa Rica salía con la fecha de mañana.
+  - `formatDate(iso)` queda para fechas de calendario «YYYY-MM-DD», sin hora.
+  - Cierra HiveStrix/strix-frontend-lib#30.
+- **`DatePicker` avisa cuando lo escrito no sirve.**
+  - Nuevo `bind:invalid`: es `true` mientras el texto no es una fecha válida. Antes el error de formato era interno y `value` se quedaba con el último confirmado (o vacío), así que el formulario se enviaba igual y la fecha se descartaba en silencio.
+  - Una fecha escrita a mano fuera de `min`/`max` ahora se marca («La fecha no puede ser posterior al 14/12/2026.») en vez de aceptarse. El calendario ya no dejaba elegirla.
+
 ## v0.18.0 (2026-12-14)
 
 - **Los campos numéricos van limpios.** `NumberInput` ya no dibuja las flechas ± ni suma o resta con ↑ ↓ / Re Pág / Av Pág: una tecla o un toque perdido cambiaba la cifra sin que nadie la leyera. **Cambio de comportamiento**: `stepper` y `step` se siguen aceptando para no romper a nadie y no hacen nada. `Input type="number"` se dibuja como texto con teclado decimal (`inputmode="decimal"`): el número nativo traía flechas y cambiaba con la rueda del mouse. Para cifras con unidad o dinero, `NumberInput`.
