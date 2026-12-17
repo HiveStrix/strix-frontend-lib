@@ -35,7 +35,9 @@
   import { backOut } from 'svelte/easing';
 
   export let value = '';
-  /** text | search | email | tel | url | password */
+  /** text | search | email | tel | url | password. «number» se dibuja como texto
+   *  con teclado decimal: el número nativo trae flechas y cambia con la rueda o
+   *  con ↑ ↓ sin que nadie lo lea. Para cifras con unidad o dinero, NumberInput. */
   export let type = 'text';
   export let label = '';
   /** Nombre accesible sin rótulo a la vista (ver Field). */
@@ -57,6 +59,9 @@
   export let name = undefined;
   export let autocomplete = undefined;
   export let inputmode = undefined;
+  // «number» nunca llega al DOM: ver la nota de .
+  $: domType = type === 'number' ? 'text' : type;
+  $: domInputmode = inputmode ?? (type === 'number' ? 'decimal' : undefined);
   export let maxlength = undefined;
   export let spellcheck = undefined;
   /** The identifier register: codes, plates, cédulas. Never prose, never names. */
@@ -124,7 +129,7 @@
 
   <input
     bind:this={el}
-    {type}
+    type={domType}
     id={fid}
     {name}
     {value}
@@ -132,7 +137,7 @@
     {disabled}
     {readonly}
     {autocomplete}
-    {inputmode}
+    inputmode={domInputmode}
     {maxlength}
     {spellcheck}
     class:mono

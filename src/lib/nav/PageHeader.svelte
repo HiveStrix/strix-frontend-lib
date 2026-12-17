@@ -1,5 +1,6 @@
 <script>
   import { pickVariant } from '../variants.js';
+  import InfoDot from '../shell/InfoDot.svelte';
   // PAGE HEADER — lo primero de una pantalla, y lo último que alguien se
   // acuerda de diseñar.
   //
@@ -115,6 +116,10 @@
   export let title = '';
   /** Una línea de evidencia para el título. Opcional, nunca un segundo título. */
   export let subtitle = '';
+  /** Qué es esta pantalla o sección, en una línea. Va en un ⓘ junto al título
+   *  (tooltip), no en un párrafo: la explicación queda a un gesto y el título,
+   *  limpio. `subtitle` es para un DATO que evidencia el título, no para esto. */
+  export let info = '';
   /** El sustantivo: qué pantalla es esta. En `hero`/`hero-card` se rinde como tag. */
   export let eyebrow = '';
   /** neutral | attention | critical | positive | info — legal sólo si el título dice la palabra. */
@@ -192,7 +197,10 @@
           {#if eyebrow}
             <p class="tag"><span class="dot" aria-hidden="true"></span>{eyebrow}</p>
           {/if}
-          <svelte:element this={tag} class="ttl">{title}<slot /></svelte:element>
+          <div class="ttlrow" class:has-info={info}>
+            <svelte:element this={tag} class="ttl">{title}<slot /></svelte:element>
+            {#if info}<InfoDot text={info} label={`Más información: ${title}`} />{/if}
+          </div>
           {#if subtitle}<p class="sub">{subtitle}</p>{/if}
           {#if hasMeta}<div class="meta"><slot name="meta" /></div>{/if}
           {#if hasActions}<div class="acts"><slot name="actions" /></div>{/if}
@@ -220,7 +228,10 @@
                no cubre: un código o una cifra que hay que componer —«BAT014
                lleva <span class="sx-num">12</span> días vencida»— o el
                fragmento en acento del banner. -->
-          <svelte:element this={tag} class="ttl">{title}<slot /></svelte:element>
+          <div class="ttlrow" class:has-info={info}>
+            <svelte:element this={tag} class="ttl">{title}<slot /></svelte:element>
+            {#if info}<InfoDot text={info} label={`Más información: ${title}`} />{/if}
+          </div>
           {#if subtitle}<p class="sub">{subtitle}</p>{/if}
           {#if hasMeta}<div class="meta"><slot name="meta" /></div>{/if}
         {/if}
@@ -293,8 +304,18 @@
        el contenedor del encabezado, y lo demás no cambia. */
     max-width: var(--sx-ph-measure, 26ch);
     text-wrap: balance;
+    /* Un nombre sin espacios (un correo, un código, un nombre cargado sin
+       separar) parte dentro de la medida en vez de desbordar la cabecera y
+       abrir scroll horizontal en toda la página. */
+    overflow-wrap: anywhere;
   }
 
+  /* Sin `info` la fila no existe para el layout. Con él, el ⓘ queda pegado a la
+     línea de base del título y FUERA del encabezado, para que el nombre del
+     <h1> siga siendo sólo el título. */
+  .ttlrow { display: contents; }
+  .ttlrow.has-info { display: flex; align-items: baseline; gap: var(--sx-s-2); min-width: 0; }
+  .ttlrow.has-info > .ttl { min-width: 0; }
   .sub {
     margin: var(--sx-s-2) 0 0;
     font-size: var(--sx-t-md);

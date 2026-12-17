@@ -4,6 +4,15 @@ Las versiones se instalan por tag (`npm install …#v0.8.0`). Ver el README.
 Los releases `v0.1.0`–`v0.7.2` están en los tags de git; este archivo arranca
 en la 0.8.0.
 
+## v0.18.0 (2026-12-14)
+
+- **Los campos numéricos van limpios.** `NumberInput` ya no dibuja las flechas ± ni suma o resta con ↑ ↓ / Re Pág / Av Pág: una tecla o un toque perdido cambiaba la cifra sin que nadie la leyera. **Cambio de comportamiento**: `stepper` y `step` se siguen aceptando para no romper a nadie y no hacen nada. `Input type="number"` se dibuja como texto con teclado decimal (`inputmode="decimal"`): el número nativo traía flechas y cambiaba con la rueda del mouse. Para cifras con unidad o dinero, `NumberInput`.
+- **La explicación va en el ⓘ, también en el resto de los campos.** `hintDot` (el `hint` como tooltip junto a la etiqueta en vez de un párrafo) ya estaba en `Field`, `Input`, `NumberInput`, `Select`, `Combobox`, `DateInput` y `DivisionPicker`; ahora también en `Textarea`, `DatePicker`, `Checkbox`, `Radio` y `Switch`. En `Checkbox` y `Radio` el ⓘ queda fuera del `<label>` (tocarlo no marca la casilla); en `Switch` el clic se queda en el ⓘ y no prende el interruptor.
+- **`PageHeader` gana `info`.** Qué es la pantalla o la sección, en un ⓘ pegado al título y fuera del encabezado (el nombre del `<h1>` sigue siendo sólo el título). `subtitle` queda para un dato que evidencia el título, no para describir la pantalla.
+- **Un título sin espacios ya no desborda la cabecera.** El título de `PageHeader` tenía medida (`--sx-ph-measure`) pero no punto de corte: un nombre cargado sin espacios, un correo o un código largo salía de la caja y abría scroll horizontal en toda la página. Ahora parte dentro de la medida (`overflow-wrap: anywhere`).
+- **Las tarjetas de `Table` en móvil le dejan lugar al valor.** La columna de la etiqueta era `auto`: un rótulo largo («Centro de costo») dejaba al valor una franja angosta donde una `Pill` se salía de la tarjeta y una cifra se partía en dos líneas. La etiqueta ahora llega como mucho al 45 % y envuelve en sus espacios, una celda `numeric` no se parte nunca, y una `Pill` dentro de la tarjeta envuelve en vez de salirse (medido a 375 px con un estado largo: se salía 100 px, ahora queda adentro).
+
+Salen del estudio UX de los módulos HCM (2026-12-08) y de la convención de la casa: las descripciones van en tooltip y los inputs van limpios.
 ## v0.17.0 (2026-12-08)
 
 - **`NumberInput` lee el punto como se escribe en Costa Rica.** Tomaba el punto siempre como decimal: «50.000» viajaba como `50.000` (cincuenta) y «1.500.000,50» como `1.50000050`. **Cambio de comportamiento**: con coma, la coma es el decimal y los puntos son miles; dos o más puntos en grupos de tres («1.500.000») son miles; un punto seguido de exactamente tres dígitos es miles con `currency` («50.000» → `50000`) y, sin `currency`, queda como decimal con un aviso que dice cómo se leyó («Se lee como 1,055…»). El punto del teclado numérico sigue siendo decimal («450000.00», «0.055»). Lo que no tiene lectura segura —«350,000.00», «1.2.3»— marca error al salir del campo y `value` queda vacío: no viaja una cifra adivinada.
